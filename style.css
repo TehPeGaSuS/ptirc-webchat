@@ -2598,7 +2598,10 @@ select.radio-station option {
 	--button-active-background: var(--buffer-button-background-hover, rgba(127, 127, 127, 0.3));
 	--emoji-size: 1.5rem;
 	--num-columns: 9;
-	width: min(370px, calc(100vw - 32px));
+	/* 9 emoji (size + 2 x 0.5rem padding) plus room for the grid's
+	 * vertical scrollbar, so there's never a horizontal one. */
+	width: calc(var(--num-columns) * (var(--emoji-size) + 1rem) + 20px);
+	max-width: calc(100vw - 32px);
 	height: 360px;
 	border-radius: 10px;
 }
