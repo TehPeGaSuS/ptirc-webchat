@@ -2,9 +2,7 @@ import { html, Component } from "../lib/index.js";
 import { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
 
 const THEMES = [
-	["auto", "Auto (follow system)"],
-	["light", "Light"],
-	["dark", "Dark"],
+	["auto", "Auto (Cloud / Cloud Ash, follows system)"],
 	["cloud", "Cloud"],
 	["cloud-ash", "Cloud Ash"],
 	["cloud-dusk", "Cloud Dusk"],

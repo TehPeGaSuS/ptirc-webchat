@@ -14,8 +14,6 @@ const paletteIcon = html`
 
 const THEMES = [
 	{ value: "auto", label: "Auto" },
-	{ value: "light", label: "Light" },
-	{ value: "dark", label: "Dark" },
 	{ value: "cloud", label: "Cloud" },
 	{ value: "cloud-ash", label: "Cloud Ash" },
 	{ value: "cloud-dusk", label: "Cloud Dusk" },

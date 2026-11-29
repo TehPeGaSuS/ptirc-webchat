@@ -62,19 +62,42 @@ const CHATHISTORY_MAX_SIZE = 4000;
 // in by scrolling up. Keeps connecting fast with hundreds of channels.
 const BACKLOG_PAGE_SIZE = 100;
 
+// "auto" follows the system: Cloud when light, Cloud Ash when dark.
+// The plain gamja light/dark themes are gone; old saved values migrate.
+const darkScheme = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+let currentTheme = "auto";
+if (darkScheme) {
+	darkScheme.addEventListener("change", () => {
+		if (currentTheme === "auto") {
+			applyTheme("auto");
+		}
+	});
+}
+
+function migrateTheme(theme) {
+	if (theme === "light" || theme === "discord") {
+		return theme === "light" ? "cloud" : "auto";
+	}
+	if (theme === "dark") {
+		return "cloud-ash";
+	}
+	return theme || "auto";
+}
+
 function applyTheme(theme) {
 	let root = document.documentElement;
+	theme = migrateTheme(theme);
+	currentTheme = theme;
+	if (theme === "auto") {
+		theme = darkScheme && darkScheme.matches ? "cloud-ash" : "cloud";
+	}
 	// "cloud-dusk" etc. are the Cloud layout with an IRCCloud colour palette.
 	let palette = null;
 	if (theme && theme.startsWith("cloud-")) {
 		palette = theme.slice("cloud-".length);
 		theme = "cloud";
 	}
-	if (!theme || theme === "auto") {
-		root.removeAttribute("data-theme");
-	} else {
-		root.setAttribute("data-theme", theme);
-	}
+	root.setAttribute("data-theme", theme);
 	if (palette) {
 		root.setAttribute("data-palette", palette);
 	} else {
@@ -350,10 +373,7 @@ export default class App extends Component {
 			...this.state.settings,
 			...store.settings.load(),
 		};
-		if (this.state.settings.theme === "discord") {
-			// The Discord-ish theme was removed from this fork.
-			this.state.settings.theme = "auto";
-		}
+		this.state.settings.theme = migrateTheme(this.state.settings.theme);
 		this.state.collapsedNetworks = new Set(store.collapsedNetworks.load() || []);
 		this.state.bufferSettings = store.bufferSettings.load();
 		if (!this.state.bufferSettings) {
@@ -397,9 +417,7 @@ export default class App extends Component {
 		if (config.settings && typeof config.settings === "object") {
 			this.defaultSettings = { ...this.defaultSettings, ...config.settings };
 			let settings = { ...this.defaultSettings, ...(store.settings.load() || {}) };
-			if (settings.theme === "discord") {
-				settings.theme = "auto";
-			}
+			settings.theme = migrateTheme(settings.theme);
 			this.setState({ settings });
 			applyTheme(settings.theme);
 			applyDisplay(settings);

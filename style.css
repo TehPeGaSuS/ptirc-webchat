@@ -2602,3 +2602,6 @@ select.radio-station option {
 	height: 360px;
 	border-radius: 10px;
 }
+#connect form.connect-public > h2 {
+	text-align: center;
+}
