@@ -69,6 +69,9 @@ function extractTitle(data, source) {
 
 export default class Radio extends Component {
 	audio = createRef();
+	root = createRef();
+	titleBox = createRef();
+	titleText = createRef();
 	pollTimer = null;
 
 	constructor(props) {
@@ -96,9 +99,39 @@ export default class Radio extends Component {
 			this.audio.current.volume = this.state.volume;
 		}
 		this.poll();
+		// The sidebar can change width (phone drawer, window resize).
+		this.resizeObserver = new ResizeObserver(() => this.updateMarquee());
+		if (this.root.current) {
+			this.resizeObserver.observe(this.root.current);
+		}
+		this.updateMarquee();
+	}
+
+	componentDidUpdate() {
+		this.updateMarquee();
+	}
+
+	// Long titles scroll back and forth (car-radio style) instead of being
+	// cut with an ellipsis; reduced-motion users keep the ellipsis (CSS).
+	updateMarquee() {
+		let box = this.titleBox.current;
+		let text = this.titleText.current;
+		if (!box || !text) {
+			return;
+		}
+		let overflow = text.scrollWidth - box.clientWidth;
+		if (overflow > 2) {
+			box.style.setProperty("--marquee-shift", `-${overflow}px`);
+			// Each scroll takes 35% of the cycle (see CSS keyframes); ~40 px/s.
+			box.style.setProperty("--marquee-time", `${Math.max(6, overflow / 40 / 0.35)}s`);
+			box.classList.add("marquee");
+		} else {
+			box.classList.remove("marquee");
+		}
 	}
 
 	componentWillUnmount() {
+		this.resizeObserver.disconnect();
 		clearTimeout(this.pollTimer);
 		if (this.audio.current) {
 			this.audio.current.pause();
@@ -216,10 +249,10 @@ export default class Radio extends Component {
 		let title = this.state.error ? "Playback failed" : this.state.title;
 
 		return html`
-			<div class="radio ${this.state.playing ? "playing" : ""}">
+			<div class="radio ${this.state.playing ? "playing" : ""}" ref=${this.root}>
 				<div class="radio-info" title=${title || station.name}>
 					${name}
-					${title ? html`<div class="radio-title">${title}</div>` : null}
+					${title ? html`<div class="radio-title" ref=${this.titleBox}><span ref=${this.titleText}>${title}</span></div>` : null}
 				</div>
 				<div class="radio-controls">
 					<button type="button" class="radio-play" onClick=${this.togglePlay} aria-label=${this.state.playing ? "Stop" : "Play"}>

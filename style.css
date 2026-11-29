@@ -2535,3 +2535,23 @@ select.radio-station option {
 	width: 18px;
 	height: 18px;
 }
+.radio-title > span {
+	display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.radio-title.marquee {
+		text-overflow: clip;
+	}
+	.radio-title.marquee > span {
+		animation: radio-marquee var(--marquee-time, 10s) ease-in-out infinite;
+	}
+	.radio-info:hover .radio-title.marquee > span {
+		animation-play-state: paused;
+	}
+}
+/* pause at the start, scroll, pause at the end, scroll back */
+@keyframes radio-marquee {
+	0%, 15% { transform: translateX(0); }
+	50%, 65% { transform: translateX(var(--marquee-shift, 0)); }
+	100% { transform: translateX(0); }
+}
