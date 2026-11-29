@@ -1,0 +1,216 @@
+import { html, Component, createRef } from "../lib/index.js";
+
+// Sidebar radio player (config.json "radio"), inspired by
+// ItsOnlyBinary/kiwiirc-plugin-radio (Apache-2.0) plus a now-playing title.
+//
+// "radio": {
+//   "volume": 0.5,
+//   "stations": [{
+//     "name": "OneFM",
+//     "source": "https://radio.example.org/live.mp3",
+//     "nowPlaying": "https://radio.example.org/status-json.xsl",  // optional
+//     "channels": ["#Radio"]                                       // optional
+//   }]
+// }
+//
+// nowPlaying: Icecast status-json.xsl (icestats.source[].title, matched to
+// the stream's mount), or any JSON with a "title"/"now_playing" string,
+// or a plain-text URL. Polled every 15 s while the sidebar is shown.
+
+const POLL_MS = 15000;
+const VOLUME_KEY = "ptirc_radio_volume";
+const STATION_KEY = "ptirc_radio_station";
+
+function extractTitle(data, source) {
+	if (typeof data === "string") {
+		return data.trim();
+	}
+	if (!data || typeof data !== "object") {
+		return null;
+	}
+	if (data.icestats) {
+		let sources = data.icestats.source;
+		if (!Array.isArray(sources)) {
+			sources = sources ? [sources] : [];
+		}
+		let mount = null;
+		try {
+			mount = new URL(source, window.location.href).pathname;
+		} catch {
+			// ignore
+		}
+		let match = sources.find((s) => s.listenurl && mount && s.listenurl.endsWith(mount)) || sources[0];
+		if (!match) {
+			return null;
+		}
+		return match.title || (match.artist ? match.artist + " — " + (match.title || "") : null) || match.server_name || null;
+	}
+	if (typeof data.title === "string") {
+		return data.artist ? data.artist + " — " + data.title : data.title;
+	}
+	if (typeof data.now_playing === "string") {
+		return data.now_playing;
+	}
+	if (data.now_playing && data.now_playing.song) { // AzuraCast
+		return data.now_playing.song.text || null;
+	}
+	return null;
+}
+
+export default class Radio extends Component {
+	audio = createRef();
+	pollTimer = null;
+
+	constructor(props) {
+		super(props);
+		let stations = props.config.stations || [];
+		let saved = localStorage.getItem(STATION_KEY);
+		let index = Math.max(0, stations.findIndex((s) => s.name === saved));
+		let volume = parseFloat(localStorage.getItem(VOLUME_KEY));
+		if (isNaN(volume)) {
+			volume = typeof props.config.volume === "number" ? props.config.volume : 0.5;
+		}
+		this.state = { index, playing: false, volume, title: null, error: false };
+		this.togglePlay = this.togglePlay.bind(this);
+		this.handleVolume = this.handleVolume.bind(this);
+		this.handleStation = this.handleStation.bind(this);
+	}
+
+	get station() {
+		return (this.props.config.stations || [])[this.state.index];
+	}
+
+	componentDidMount() {
+		if (this.audio.current) {
+			this.audio.current.volume = this.state.volume;
+		}
+		this.poll();
+	}
+
+	componentWillUnmount() {
+		clearTimeout(this.pollTimer);
+		if (this.audio.current) {
+			this.audio.current.pause();
+		}
+	}
+
+	async poll() {
+		clearTimeout(this.pollTimer);
+		let station = this.station;
+		if (!station || !station.nowPlaying) {
+			return;
+		}
+		try {
+			let resp = await fetch(station.nowPlaying, { cache: "no-store" });
+			let type = resp.headers.get("content-type") || "";
+			let data = type.includes("json") ? await resp.json() : await resp.text();
+			if (station === this.station) {
+				this.setState({ title: extractTitle(data, station.source) });
+			}
+		} catch (err) {
+			console.warn("Radio now-playing fetch failed:", err);
+		}
+		this.pollTimer = setTimeout(() => this.poll(), POLL_MS);
+	}
+
+	togglePlay() {
+		let audio = this.audio.current;
+		let station = this.station;
+		if (!audio || !station) {
+			return;
+		}
+		if (this.state.playing) {
+			audio.pause();
+			// Drop the connection instead of buffering a live stream forever.
+			audio.removeAttribute("src");
+			audio.load();
+			this.setState({ playing: false });
+			return;
+		}
+		audio.src = station.source;
+		audio.volume = this.state.volume;
+		audio.play().then(() => {
+			this.setState({ playing: true, error: false });
+		}).catch((err) => {
+			console.warn("Radio playback failed:", err);
+			this.setState({ playing: false, error: true });
+		});
+		if ("mediaSession" in navigator) {
+			navigator.mediaSession.metadata = new window.MediaMetadata({
+				title: this.state.title || station.name,
+				artist: station.name,
+			});
+		}
+	}
+
+	handleVolume(event) {
+		let volume = parseFloat(event.target.value);
+		if (this.audio.current) {
+			this.audio.current.volume = volume;
+		}
+		localStorage.setItem(VOLUME_KEY, String(volume));
+		this.setState({ volume });
+	}
+
+	handleStation(event) {
+		let index = parseInt(event.target.value, 10);
+		let wasPlaying = this.state.playing;
+		if (wasPlaying) {
+			this.togglePlay();
+		}
+		localStorage.setItem(STATION_KEY, this.props.config.stations[index].name);
+		this.setState({ index, title: null }, () => {
+			this.poll();
+			if (wasPlaying) {
+				this.togglePlay();
+			}
+		});
+	}
+
+	render() {
+		let stations = this.props.config.stations || [];
+		let station = this.station;
+		if (!station) {
+			return null;
+		}
+
+		let name;
+		if (stations.length > 1) {
+			name = html`
+				<select class="radio-station" value=${this.state.index} onChange=${this.handleStation} aria-label="Station">
+					${stations.map((s, i) => html`<option value=${i}>${s.name}</option>`)}
+				</select>
+			`;
+		} else {
+			name = html`<strong class="radio-station">${station.name}</strong>`;
+		}
+
+		let channels = null;
+		if (Array.isArray(station.channels) && station.channels.length > 0 && this.props.onChannelClick) {
+			channels = station.channels.map((ch) => html`
+				<a href="#" class="radio-channel" onClick=${(ev) => {
+					ev.preventDefault(); this.props.onChannelClick(ch); 
+				}}>${ch}</a>
+			`);
+		}
+
+		let title = this.state.error ? "Playback failed" : this.state.title;
+
+		return html`
+			<div class="radio ${this.state.playing ? "playing" : ""}">
+				<div class="radio-info" title=${title || station.name}>
+					${name}
+					${title ? html`<span class="radio-title">${" — "}${title}</span>` : null}
+				</div>
+				<div class="radio-controls">
+					<button type="button" class="radio-play" onClick=${this.togglePlay} aria-label=${this.state.playing ? "Stop" : "Play"}>
+						${this.state.playing ? "■" : "▶"}
+					</button>
+					<input type="range" min="0" max="1" step="0.05" value=${this.state.volume} onInput=${this.handleVolume} aria-label="Volume"/>
+					${channels}
+				</div>
+				<audio ref=${this.audio} preload="none"></audio>
+			</div>
+		`;
+	}
+}

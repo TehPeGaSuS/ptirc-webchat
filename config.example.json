@@ -1,0 +1,46 @@
+{
+	"server": {
+		"url": "wss://irc.ptirc.org/",
+		"nick": "PTirc-????",
+		"autojoin": "#Portugal"
+	},
+	"branding": {
+		"name": "PTirc Webchat",
+		"logo": "img/ptirc-logo.svg",
+		"favicon": "img/ptirc-logo.svg",
+		"accent": "#4e54f6",
+		"url": "https://ptirc.org",
+		"source": "https://github.com/TehPeGaSuS/ptirc-webchat"
+	},
+	"connect": {
+		"title": "Connect to PTirc",
+		"agreement": {
+			"privacy": "https://ptirc.org/privacy",
+			"terms": "https://ptirc.org/terms"
+		}
+	},
+	"upload": {
+		"url": "https://filehost.0bin.xyz/",
+		"field": "file",
+		"maxSizeMB": 10,
+		"blockedExtensions": [
+			"svg"
+		]
+	},
+	"radio": {
+		"volume": 0.5,
+		"stations": [
+			{
+				"name": "OneFM",
+				"source": "https://radio.example.org/live.mp3",
+				"nowPlaying": "https://radio.example.org/status-json.xsl",
+				"channels": [
+					"#Radio"
+				]
+			}
+		]
+	},
+	"settings": {
+		"theme": "auto"
+	}
+}

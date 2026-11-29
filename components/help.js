@@ -1,0 +1,77 @@
+import { html } from "../lib/index.js";
+import { keybindings } from "../keybindings.js";
+import commands from "../commands.js";
+
+function KeyBindingsHelp() {
+	let l = keybindings.map((binding) => {
+		let keys = [];
+		if (binding.ctrlKey) {
+			keys.push("Ctrl");
+		}
+		if (binding.altKey) {
+			keys.push("Alt");
+		}
+		keys.push(binding.key);
+
+		keys = keys.map((name, i) => {
+			return html`
+				${i > 0 ? "+" : null}
+				<kbd>${name}</kbd>
+			`;
+		});
+
+		return html`
+			<dt>${keys}</dt>
+			<dd>${binding.description}</dd>
+		`;
+	});
+
+	l.push(html`
+		<dt><kbd>Tab</kbd></dt>
+		<dd>Automatically complete nickname or channel</dd>
+	`);
+
+	if (!window.matchMedia("(pointer: none)").matches) {
+		l.push(html`
+			<dt><strong>Middle mouse click</strong></dt>
+			<dd>Close buffer</dd>
+		`);
+	}
+
+	return html`<dl>${l}</dl>`;
+}
+
+function CommandsHelp() {
+	let l = [...commands.keys()].map((name) => {
+		let cmd = commands.get(name);
+
+		let usage = [html`<strong>/${name}</strong>`];
+		if (cmd.usage) {
+			usage.push(" " + cmd.usage);
+		}
+
+		return html`
+			<dt><code>${usage}</code></dt>
+			<dd>${cmd.description}</dd>
+		`;
+	});
+
+	return html`<dl>${l}</dl>`;
+}
+
+export default function Help({ branding }) {
+	let source = (branding && branding.source) || "https://github.com/TehPeGaSuS/cirrus";
+	return html`
+		<h3>About</h3>
+		<p>
+			${branding && branding.name ? html`<strong>${branding.name}</strong> runs ` : null}<strong>Cirrus</strong>, a fork of <a href="https://codeberg.org/emersion/gamja" target="_blank" rel="noreferrer">gamja</a>, licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.en.html" target="_blank" rel="noreferrer">AGPLv3</a>.
+			Source code is available <a href=${source} target="_blank" rel="noreferrer">on GitHub</a>.
+		</p>
+
+		<h3>Key bindings</h3>
+		<${KeyBindingsHelp}/>
+
+		<h3>Commands</h3>
+		<${CommandsHelp}/>
+	`;
+}

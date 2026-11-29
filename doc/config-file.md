@@ -1,0 +1,159 @@
+# Configuration file
+
+gamja can be configured using a `config.json` file at the root. Example:
+
+```json
+{
+	"server": {
+		"url": "wss://irc.example.org",
+		"autojoin": "#gamja"
+	},
+	"oauth2": {
+		"url": "https://auth.example.org",
+		"client_id": "asdf"
+	}
+}
+```
+
+Errors while parsing the configuration file are logged in the
+[browser's web console].
+
+## IRC server
+
+The `server` object configures the IRC server.
+
+- `url` (string): WebSocket URL or path to connect to. Defaults to `/socket`.
+- `autojoin` (string or array of strings): Channel(s) to automatically join
+  after connecting.
+- `auth` (string): configure how the password UI is presented to the user. Set
+  to `mandatory` to require a password, `optional` to accept one but not
+  require it, `disabled` to never ask for a password, `external` to use SASL
+  EXTERNAL, `oauth2` to use SASL OAUTHBEARER. Defaults to `optional`.
+- `nick` (string): default nickname. If it contains a `*` character, it will be
+  replaced with a random string.
+- `autoconnect` (boolean): don't display the login UI, immediately connect to
+  the server
+- `ping` (number): interval in seconds to send PING commands. Set to 0 to
+  disable, this is the default. Enabling PINGs can have an impact on client
+  power usage and should only be enabled if necessary.
+
+## OAuth 2.0
+
+The `oauth2` object configures OAuth 2.0 authentication.
+
+- `url` (string): OAuth 2.0 server URL. The server must support OAuth 2.0
+  Authorization Server Metadata (RFC 8414) or OpenID Connect Discovery.
+- `client_id` (string): OAuth 2.0 client ID.
+- `client_secret` (string): OAuth 2.0 client secret.
+- `scope` (string): OAuth 2.0 scope.
+
+[browser's web console]: https://firefox-source-docs.mozilla.org/devtools-user/web_console/index.html
+
+## Public webchat connect form
+
+The optional `connect` object swaps the login screen for a TheLounge-style
+guest form: nick, editable channel list, "No authentication" / "Username +
+password (SASL PLAIN)" choice, and an optional mandatory agreement checkbox.
+The server URL is always `server.url`, never shown.
+
+- `title` (string): form heading, e.g. `Connect to PTirc`.
+- `agreement` (object): `privacy` and/or `terms` URLs; when set, the user must
+  tick "I agree to the Privacy Policy and the Terms of Service".
+
+`server.nick` may contain `?` characters, each replaced by a random digit
+(`PTirc-????` → `PTirc-6683`). `server.autojoin` pre-fills the channel field.
+
+```json
+{
+	"server": {
+		"url": "wss://irc.ptirc.org/",
+		"nick": "PTirc-????",
+		"autojoin": "#Portugal"
+	},
+	"connect": {
+		"title": "Connect to PTirc",
+		"agreement": {
+			"privacy": "https://ptirc.org/privacy",
+			"terms": "https://ptirc.org/terms"
+		}
+	}
+}
+```
+
+## Branding
+
+```json
+"branding": {
+	"name": "PTirc Webchat",
+	"logo": "img/logo.svg",
+	"logoDark": "img/logo-inverted.svg",
+	"favicon": "img/favicon.svg",
+	"accent": "#6b8e23",
+	"url": "https://ptirc.org",
+	"source": "https://github.com/you/ptirc-webchat"
+}
+```
+
+All optional. `name` sets the page title; `logo` shows on the connect page and
+at the top of the sidebar (`logoDark` when the system is in dark mode, `url`
+makes it a link); `accent` colours the Connect button, radio slider and the
+Cloud theme accent; `source` is the AGPL source link in Help.
+
+## Default settings
+
+`settings` overrides the built-in defaults of the Settings dialog. Users still
+change them; only their *differences* are saved, so anything a user never
+touched follows the config. Keys are those in `state.js` (`settings: {...}`),
+e.g.:
+
+```json
+"settings": {
+	"theme": "cloud",
+	"density": "compact",
+	"monospace": false,
+	"previewThirdParty": false,
+	"bufferEvents": "fold",
+	"previews": false
+}
+```
+
+## Radio
+
+```json
+"radio": {
+	"volume": 0.5,
+	"stations": [{
+		"name": "OneFM",
+		"source": "https://radio.example.org/live.mp3",
+		"nowPlaying": "https://radio.example.org/status-json.xsl",
+		"channels": ["#Radio"]
+	}]
+}
+```
+
+A player at the top of the sidebar: play/stop, volume (remembered per
+browser), station picker when there are several. `nowPlaying` is optional and
+polled every 15 s: Icecast `status-json.xsl` (matched by mount), AzuraCast
+`/api/nowplaying/<id>`, any JSON with `title` (+ `artist`), or plain text. It
+must allow CORS from the webchat's origin. `channels` are clickable links that
+join/open the channel.
+
+## External file uploads
+
+Without soju's `soju.im/FILEHOST`, uploads (button, drag & drop, pasted files,
+"upload long paste as a text file") can go to a plain multipart file host such
+as single_php_filehost:
+
+```json
+"upload": {
+	"url": "https://filehost.example.org/",
+	"field": "file",
+	"maxSizeMB": 10,
+	"blockedExtensions": ["svg"]
+}
+```
+
+The response must be the file URL as plain text (or a `Location` header). The
+host must send `Access-Control-Allow-Origin` for the webchat's origin. Links on
+that host count as uploads for previews ("Embed uploaded files"), not as
+third-party media. A server offering soju FILEHOST takes precedence.

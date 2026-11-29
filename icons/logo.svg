@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+	<title>Cirrus</title>
+	<rect x="2" y="2" width="60" height="60" rx="16" fill="#0f766e"/>
+	<path d="M14 24c6-5 15-5 22 0s15 5 18-1" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+	<path d="M12 33c7-4 15-4 21 0s14 4 19-1" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".85"/>
+	<path d="M16 42c5-3 10-3 14 0" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".7"/>
+	<path d="M20 47l-4 9 10-6" fill="#fff"/>
+</svg>

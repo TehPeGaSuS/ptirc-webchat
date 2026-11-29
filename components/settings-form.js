@@ -1,0 +1,195 @@
+import { html, Component } from "../lib/index.js";
+import { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
+
+const THEMES = [
+	["auto", "Auto (follow system)"],
+	["light", "Light"],
+	["dark", "Dark"],
+	["cloud", "Cloud"],
+	["cloud-ash", "Cloud Ash"],
+	["cloud-dusk", "Cloud Dusk"],
+	["cloud-emerald", "Cloud Emerald"],
+	["cloud-orchid", "Cloud Orchid"],
+	["cloud-rust", "Cloud Rust"],
+	["cloud-sand", "Cloud Sand"],
+	["cloud-tropic", "Cloud Tropic"],
+];
+
+// Settings, laid out like IRCCloud's: sections of rows, each with a label,
+// an explanation and a switch (or a select/slider/text field) on the right.
+export default class SettingsForm extends Component {
+	constructor(props) {
+		super(props);
+
+		let s = props.settings;
+		this.state = {
+			...s,
+			fontSize: s.fontSize ?? ({ small: 12, large: 17 }[s.textSize] || 14),
+			nickIgnoreChars: s.nickIgnoreChars ?? DEFAULT_IGNORE_CHARS,
+			highlightWords: s.highlightWords || "",
+		};
+
+		this.handleInput = this.handleInput.bind(this);
+		this.handleSubmit = this.handleSubmit.bind(this);
+	}
+
+	handleInput(event) {
+		let target = event.target;
+		let value = target.type === "checkbox" ? target.checked : target.value;
+		this.setState({ [target.name]: value }, () => {
+			this.props.onChange(this.state);
+		});
+	}
+
+	handleSubmit(event) {
+		event.preventDefault();
+		this.props.onClose();
+	}
+
+	registerProtocol() {
+		let url = window.location.origin + window.location.pathname + "?open=%s";
+		try {
+			navigator.registerProtocolHandler("irc", url);
+			navigator.registerProtocolHandler("ircs", url);
+		} catch (err) {
+			console.error("Failed to register protocol handler: ", err);
+		}
+	}
+
+	// A row with a switch. on: whether the setting is on (defaults differ
+	// per setting, so the caller decides); sub: indented under a master.
+	toggle(name, label, hint, { on, disabled = false, sub = false } = {}) {
+		if (on === undefined) {
+			on = this.state[name] !== false;
+		}
+		return html`
+			<label class="setting-row${sub ? " sub" : ""}${disabled ? " disabled" : ""}">
+				<span class="setting-text">
+					<span class="setting-label">${label}</span>
+					${hint ? html`<span class="setting-hint">${hint}</span>` : null}
+				</span>
+				<input type="checkbox" role="switch" class="switch" name=${name} checked=${on} disabled=${disabled}/>
+			</label>
+		`;
+	}
+
+	select(name, label, hint, options, value) {
+		return html`
+			<label class="setting-row">
+				<span class="setting-text">
+					<span class="setting-label">${label}</span>
+					${hint ? html`<span class="setting-hint">${hint}</span>` : null}
+				</span>
+				<select name=${name}>
+					${options.map(([v, text]) => html`<option value=${v} selected=${v === value}>${text}</option>`)}
+				</select>
+			</label>
+		`;
+	}
+
+	text(name, label, hint, placeholder, cls) {
+		return html`
+			<label class="setting-row setting-row-stacked">
+				<span class="setting-text">
+					<span class="setting-label">${label}</span>
+					${hint ? html`<span class="setting-hint">${hint}</span>` : null}
+				</span>
+				<input type="text" name=${name} value=${this.state[name]} placeholder=${placeholder} class=${cls}/>
+			</label>
+		`;
+	}
+
+	render() {
+		let st = this.state;
+		let formatOff = st.formatMessages === false;
+		let previewsOff = st.previews === false;
+
+		let protocolHandler = null;
+		if (this.props.showProtocolHandler) {
+			protocolHandler = html`
+				<div class="setting-row">
+					<span class="setting-text">
+						<span class="setting-label">Default IRC client</span>
+						<span class="setting-hint">Open irc:// and ircs:// links with Cirrus in this browser.</span>
+					</span>
+					<button type="button" onClick=${() => this.registerProtocol()}>Enable</button>
+				</div>
+			`;
+		}
+
+		return html`
+			<form class="settings-form" onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
+				<h3 class="settings-section">Display</h3>
+				${this.select("theme", "Theme", null, THEMES, st.theme || "auto")}
+				${this.select("density", "Layout", "Compact: nick and message in columns. Extended: avatars, nick above the message.", [
+					["compact", "Compact"],
+					["extended", "Extended"],
+				], st.density === "extended" ? "extended" : "compact")}
+				<label class="setting-row">
+					<span class="setting-text">
+						<span class="setting-label">Text size</span>
+					</span>
+					<span class="font-size-setting">
+						<input type="range" name="fontSize" min="10" max="22" step="1" value=${st.fontSize}/>
+						<output>${st.fontSize}px</output>
+					</span>
+				</label>
+				${this.toggle("monospace", "Monospace font", "In the chat log.")}
+
+				<h3 class="settings-section">Message layout</h3>
+				${this.select("timestamps", "Timestamps", "The extended layout always shows them on the right.", [
+					["right", "Right"],
+					["left", "Left"],
+				], st.timestamps === "left" ? "left" : "right")}
+				${this.toggle("clock24", "24-hour clock", null)}
+				${this.toggle("secondsInTimestamps", "Show seconds", null, { on: st.secondsInTimestamps !== false })}
+				${this.toggle("groupMembers", "Group members by rank", "Owners, admins, ops, voiced… in coloured sections.")}
+				${this.toggle("showRealnames", "Show real names", "After the nick, in the extended layout.", { on: st.showRealnames === true })}
+				${this.toggle("modeSymbols", "Show usermode symbols", "@, +, etc. before nicks in messages and the member list.")}
+				${this.toggle("nickColors", "Colourise nicknames", null)}
+				${this.toggle("mentionColors", "Colourise mentions", "Nicks mentioned in messages take that person's colour.")}
+				${this.toggle("composerNick", "Show my nick next to the message box", null)}
+				${this.toggle("composerModes", "…with my user modes", "e.g. (+iw)", { disabled: st.composerNick === false, sub: true })}
+
+				<h3 class="settings-section">Chat & embeds</h3>
+				${this.select("bufferEvents", "Joins, parts and nick changes", null, [
+					["fold", "Show, collapsed"],
+					["expand", "Show, expanded"],
+					["hide", "Hide"],
+				], st.bufferEvents || "fold")}
+				${this.toggle("shareTyping", "Share typing status", "Others' \"is typing…\" is only shown while you share yours.")}
+				${this.toggle("previews", "Show previews", null)}
+				${this.props.hasFilehost ? this.toggle("previewUploads", "Embed uploaded files", "Images, video and audio uploaded to the bouncer.", { disabled: previewsOff, sub: true }) : null}
+				${this.toggle("previewThirdParty", "Embed 3rd party media", "May reveal your IP address to external site operators.", { on: st.previewThirdParty === true, disabled: previewsOff, sub: true })}
+				${this.toggle("formatMessages", "Format messages", null)}
+				${this.toggle("formatColors", "Format colours", "Colours, bold, italic and underline.", { disabled: formatOff, sub: true })}
+				${this.toggle("formatCode", "Format code", "`print('hello world')` and ```multi-line snippets```", { disabled: formatOff, sub: true })}
+				${this.toggle("formatQuotes", "Format quoted text", "> The quick brown fox jumped over the lazy dog", { disabled: formatOff, sub: true })}
+
+				<h3 class="settings-section">Composing</h3>
+				${this.toggle("confirmLongMessages", "Ask to send text snippets", this.props.hasFilehost ? "Prompt before sending more than 3 IRC lines; offers to upload them as a text file." : "Prompt before sending more than 3 IRC lines.")}
+				${this.toggle("suggestAsYouType", "Suggest nicknames as you type", null)}
+				${this.toggle("suggestAt", "Suggest nicknames after @", "@ru → rui")}
+				${this.text("nickIgnoreChars", "Ignore when matching nicks", "Typing \"rui\" also finds _rui_, [rui] and rui|away. Also used by Tab.", "", "settings-short")}
+				${this.toggle("sendUnknownCommands", "Send unknown /commands to the server", "e.g. /ns identify …", { on: st.sendUnknownCommands === true })}
+
+				<h3 class="settings-section">Notifications</h3>
+				${this.text("highlightWords", "Highlight words", "Besides your nick. Separate with commas or spaces; whole words, any case.", "e.g. pegasus, ptirc")}
+				${this.toggle("notifyAll", "Notify on all channel messages", "Default for conversations; each one can override it in its Display options.", { on: st.notifyAll === true })}
+				${this.toggle("unreadCounts", "Show unread message indicators", "Unread counts in the channel list; mentions always show.")}
+				${this.toggle("muteAll", "Mute notifications", "Default for conversations; each one can override it in its Display options.", { on: st.muteAll === true })}
+
+				${protocolHandler ? html`<h3 class="settings-section">This browser</h3>${protocolHandler}` : null}
+
+				<div class="settings-buttons">
+					<button type="button" class="danger" onClick=${() => this.props.onDisconnect()}>
+						Disconnect
+					</button>
+					<button>
+						Close
+					</button>
+				</div>
+			</form>
+		`;
+	}
+}

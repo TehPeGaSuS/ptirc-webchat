@@ -1,0 +1,589 @@
+/*
+ * "Cloud" theme: a dark network sidebar beside a light chat pane, with
+ * phone-friendly slide-in drawers for the buffer and member lists.
+ *
+ * Everything is scoped to html[data-theme="cloud"] so the other themes
+ * are untouched. Loaded after style.css.
+ */
+
+/* The palettes compose colours as hsl(var(--h) var(--s) L), which the
+ * linter can't resolve through custom properties; browsers handle it. */
+/* eslint-disable css/no-invalid-properties */
+
+html[data-theme="cloud"] {
+	/* Cloud is a light theme: without this, an OS in dark mode makes the
+	 * browser draw form text white on our white composer. */
+	color-scheme: light;
+
+	--main-background: #ffffff;
+	--main-color: #1f2933;
+	--sidebar-background: #1c2130;
+	--network-header-background: #1c2130;
+	--expander-background: #1c2130;
+	--expander-background-hover: #262c3e;
+	--expander-border: #c9d1dc;
+
+	--button-color: #ffffff;
+	--button-background: #0f766e;
+	--button-background-hover: #115e59;
+	--button-border: transparent;
+
+	--danger-button-color: #ffffff;
+	--danger-button-background: #dc2626;
+	--danger-button-background-hover: #b91c1c;
+	--danger-button-border: transparent;
+
+	--buffer-button-background-hover: #f1f4f7;
+
+	--green: #15803d;
+	--gray: #5b6675;
+	--red: #dc2626;
+
+	--cloud-accent: #0f766e;
+	--cloud-sidebar-text: #9aa4b6;
+	--cloud-sidebar-strong: #ffffff;
+	--cloud-sidebar-hover: #262c3e;
+	--cloud-border: #e3e7ec;
+	--cloud-highlight: #fff7ed;
+	--cloud-drawer-width: min(72vw, 280px);
+	--cloud-members-drawer-width: min(62vw, 240px);
+
+	--cloud-active-background: var(--cloud-accent);
+	--cloud-active-color: #ffffff;
+	--cloud-sidebar-heading: #ffffff;
+	--cloud-sidebar-border: #2f3649;
+	--cloud-badge: #4b5670;
+	--cloud-error-text: #fca5a5;
+	--cloud-surface: #ffffff;
+	--cloud-page: #eef1f5;
+	--cloud-input-border: #c8d0da;
+	--cloud-control-border: #d5dbe2;
+	--cloud-members-background: #fafbfc;
+	--cloud-label: #3e4a59;
+	--cloud-separator: #c2410c;
+	--cloud-shadow: rgba(15, 23, 42, 0.08);
+	--cloud-backdrop: rgba(15, 23, 42, 0.45);
+}
+
+/*
+ * Dark palettes from IRCCloud Android's generate-theme.py
+ * (Copyright (c) 2015 IRCCloud, Ltd., Apache License 2.0): every colour is
+ * hsl(hue, saturation, L) with the lightness steps IRCCloud uses. The
+ * names after each variable are IRCCloud's own (background7, text4...).
+ */
+html[data-theme="cloud"][data-palette] {
+	color-scheme: dark;
+
+	--main-background: hsl(var(--h) var(--s) 15%);           /* background7: chat */
+	--main-color: hsl(var(--h) var(--s) 85%);                /* text4: messages */
+	--gray: hsl(var(--h) var(--s) 55%);                      /* text10: timestamps */
+	--sidebar-background: hsl(var(--h) var(--s) 25%);        /* background5: buffer list */
+	--network-header-background: hsl(var(--h) var(--s) 25%);
+	--expander-background: hsl(var(--h) var(--s) 25%);
+	--expander-background-hover: hsl(var(--h) var(--s) 30%);
+	--expander-border: hsl(var(--h) var(--s) 75%);
+
+	--button-color: hsl(var(--h) var(--s) 10%);
+	--button-background: hsl(var(--h) var(--s) 65%);         /* text8: accent */
+	--button-background-hover: hsl(var(--h) var(--s) 75%);
+	--buffer-button-background-hover: hsl(var(--h) var(--s) 20%);
+
+	--green: #53b266;
+	--red: #fb615b;
+
+	--cloud-accent: hsl(var(--h) var(--s) 65%);
+	--cloud-active-background: hsl(var(--h) var(--s) 90%);   /* text3: selected buffer */
+	--cloud-active-color: hsl(var(--h) var(--s) 20%);        /* border8 */
+	--cloud-sidebar-text: hsl(var(--h) var(--s) 75%);        /* text6 */
+	--cloud-sidebar-strong: hsl(var(--h) var(--s) 95%);      /* text2: unread */
+	--cloud-sidebar-heading: hsl(var(--h) var(--s) 100%);    /* text1: network names */
+	--cloud-sidebar-hover: hsl(var(--h) var(--s) 30%);
+	--cloud-sidebar-border: hsl(var(--h) var(--s) 20%);
+	--cloud-badge: hsl(var(--h) var(--s) 40%);
+	--cloud-border: hsl(var(--h) var(--s) 22%);
+	--cloud-highlight: hsl(var(--h) var(--s) 25%);           /* background5: highlight row */
+	--cloud-surface: hsl(var(--h) var(--s) 20%);             /* background6 */
+	--cloud-page: hsl(var(--h) var(--s) 10%);                /* background8 */
+	--cloud-input-border: hsl(var(--h) var(--s) 35%);
+	--cloud-control-border: hsl(var(--h) var(--s) 30%);
+	--cloud-members-background: hsl(var(--h) var(--s) 17%);  /* background6a */
+	--cloud-label: hsl(var(--h) var(--s) 75%);
+	--cloud-separator: hsl(var(--h) var(--s) 55%);           /* border1: backlog divider */
+	--cloud-shadow: rgba(0, 0, 0, 0.35);
+	--cloud-backdrop: rgba(0, 0, 0, 0.55);
+}
+
+html[data-palette="ash"] { --h: 210; --s: 0%; }
+html[data-palette="dusk"] { --h: 210; --s: 55%; }
+html[data-palette="emerald"] { --h: 110; --s: 55%; }
+html[data-palette="orchid"] { --h: 314; --s: 55%; }
+html[data-palette="rust"] { --h: 0; --s: 55%; }
+html[data-palette="sand"] { --h: 45; --s: 55%; }
+html[data-palette="tropic"] { --h: 180; --s: 55%; }
+
+html[data-theme="cloud"] body {
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+	font-size: 15px;
+}
+
+html[data-theme="cloud"] button {
+	border-radius: 6px;
+	font-family: inherit;
+}
+
+/* ---- Buffer list ---- */
+
+html[data-theme="cloud"] #buffer-list {
+	color: var(--cloud-sidebar-text);
+	min-width: 220px;
+}
+
+html[data-theme="cloud"] .network-group {
+	margin-top: 10px;
+}
+
+html[data-theme="cloud"] .network-header {
+	background: transparent;
+	padding: 0 6px;
+}
+
+html[data-theme="cloud"] .network-header li a {
+	color: var(--cloud-sidebar-heading);
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	padding: 6px 8px;
+}
+
+html[data-theme="cloud"] .network-collapse-toggle {
+	color: var(--cloud-sidebar-text);
+	background: none;
+	padding: 6px 2px 6px 6px;
+}
+
+html[data-theme="cloud"] .network-channels {
+	padding: 0 8px;
+}
+
+html[data-theme="cloud"] #buffer-list li a {
+	color: var(--cloud-sidebar-text);
+	min-height: 32px;
+	border-radius: 6px;
+}
+
+html[data-theme="cloud"] #buffer-list li:not(.type-server) a {
+	padding-left: 22px;
+}
+
+html[data-theme="cloud"] #buffer-list li a:hover {
+	text-decoration: none;
+	background: var(--cloud-sidebar-hover);
+}
+
+html[data-theme="cloud"] #buffer-list li.unread-message a,
+html[data-theme="cloud"] #buffer-list li.unread-highlight a {
+	color: var(--cloud-sidebar-strong);
+	font-weight: 600;
+}
+
+html[data-theme="cloud"] #buffer-list li.error a {
+	color: var(--cloud-error-text);
+}
+
+html[data-theme="cloud"] #buffer-list li.active a,
+html[data-theme="cloud"] .network-header li.active a {
+	color: var(--cloud-active-color);
+	background: var(--cloud-active-background);
+}
+
+html[data-theme="cloud"] .unread-badge {
+	background: var(--cloud-badge);
+	font-weight: 700;
+	line-height: 1.6;
+}
+
+html[data-theme="cloud"] .add-network-button {
+	background: transparent;
+	color: var(--cloud-sidebar-text);
+	border-top: 1px solid var(--cloud-sidebar-border);
+	border-radius: 0;
+	padding: 12px;
+}
+
+html[data-theme="cloud"] .add-network-button:hover {
+	background: var(--cloud-sidebar-hover);
+	color: var(--cloud-sidebar-strong);
+}
+
+/* ---- Header, log, composer ---- */
+
+html[data-theme="cloud"] #buffer-header {
+	border-bottom: 1px solid var(--cloud-border);
+}
+
+html[data-theme="cloud"] #buffer-header .title {
+	display: block;
+	font-size: 1rem;
+	padding: 10px 16px 2px;
+	align-self: end;
+}
+
+html[data-theme="cloud"] #buffer-header .description {
+	color: var(--gray);
+	font-size: 0.85rem;
+	padding: 2px 16px 10px;
+}
+
+html[data-theme="cloud"] #buffer-header {
+	min-height: 52px;
+	align-items: center;
+}
+
+html[data-theme="cloud"] #buffer-header .actions {
+	align-items: center;
+	gap: 6px;
+	padding: 8px 12px 8px 0;
+}
+
+html[data-theme="cloud"] #buffer-header .actions button {
+	background: transparent;
+	color: var(--main-color);
+	border: 1px solid var(--cloud-control-border);
+	padding: 6px 10px;
+}
+
+html[data-theme="cloud"] #buffer-header .actions button:hover {
+	background: var(--buffer-button-background-hover);
+}
+
+html[data-theme="cloud"] #buffer {
+	color: var(--gray);
+}
+
+/* The chat log's font and size follow the "Monospace font" and "Text size"
+ * settings (see style.css). */
+
+html[data-theme="cloud"]:not([data-density="extended"]) #buffer .logline > .body {
+	border-left-color: var(--cloud-border);
+}
+
+html[data-theme="cloud"] #buffer .logline-list {
+	padding: 10px 16px;
+}
+
+html[data-theme="cloud"] #buffer .logline {
+	line-height: 1.5;
+	padding: 1px 0;
+}
+
+html[data-theme="cloud"] #buffer .logline.highlight {
+	background: var(--cloud-highlight);
+	margin: 0 -16px;
+	padding: 1px 16px;
+}
+
+html[data-theme="cloud"] #buffer .nick {
+	font-weight: 600;
+}
+
+html[data-theme="cloud"] #buffer .foldgroup-summary {
+	font-size: 0.85rem;
+	border-radius: 4px;
+}
+
+html[data-theme="cloud"] #buffer .unread-separator {
+	color: var(--cloud-separator);
+	font-weight: 600;
+}
+
+html[data-theme="cloud"] #composer {
+	border-top: 1px solid var(--cloud-border);
+	padding: 8px 12px;
+	gap: 8px;
+}
+
+html[data-theme="cloud"] #composer textarea {
+	color: var(--main-color);
+	background: var(--cloud-surface);
+	border: 1px solid var(--cloud-input-border);
+	border-radius: 8px;
+	padding: 9px 12px;
+	font-size: 15px;
+}
+
+html[data-theme="cloud"] #composer textarea:focus {
+	border-color: var(--cloud-accent);
+}
+
+/* ---- Member list ---- */
+
+html[data-theme="cloud"] #member-list {
+	background: var(--cloud-members-background);
+	border-left: 1px solid var(--cloud-border);
+}
+
+html[data-theme="cloud"] #member-list-header {
+	background: transparent;
+	border: 0;
+	color: var(--gray);
+	font-size: 0.7rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	padding: 14px 16px 6px;
+}
+
+html[data-theme="cloud"] #member-list li a {
+	padding: 4px 16px;
+}
+
+html[data-theme="cloud"] .drawer-backdrop {
+	display: none;
+}
+
+/* ---- Login screen, forms, theme picker, dialogs ---- */
+
+html[data-theme="cloud"] #connect {
+	background: var(--cloud-page);
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+}
+
+html[data-theme="cloud"] #connect form {
+	width: 100%;
+	max-width: 380px;
+	margin: 12vh 16px 32px;
+	padding: 28px 28px 24px;
+	background: var(--cloud-surface);
+	border: 1px solid var(--cloud-border);
+	border-radius: 14px;
+	box-shadow: 0 10px 30px var(--cloud-shadow);
+}
+
+html[data-theme="cloud"] #connect h2 {
+	margin: 0 0 20px;
+	font-size: 1.35rem;
+}
+
+html[data-theme="cloud"] form label {
+	font-size: 0.9rem;
+	font-weight: 600;
+	color: var(--cloud-label);
+}
+
+html[data-theme="cloud"] form input[type="text"],
+html[data-theme="cloud"] form input[type="username"],
+html[data-theme="cloud"] form input[type="password"],
+html[data-theme="cloud"] form input[type="url"],
+html[data-theme="cloud"] form input[type="email"],
+html[data-theme="cloud"] form input[type="search"],
+html[data-theme="cloud"] form select {
+	margin-top: 6px;
+	height: 40px;
+	padding: 0 12px;
+	color: var(--main-color);
+	background: var(--cloud-surface);
+	border: 1px solid var(--cloud-input-border);
+	border-radius: 8px;
+	font-weight: 400;
+	font-size: 15px;
+}
+
+html[data-theme="cloud"] form input:focus,
+html[data-theme="cloud"] form select:focus {
+	outline: 2px solid color-mix(in srgb, var(--cloud-accent) 35%, transparent);
+	border-color: var(--cloud-accent);
+}
+
+html[data-theme="cloud"] form label:has(> input[type="checkbox"]),
+html[data-theme="cloud"] form label:has(> input[type="radio"]) {
+	font-weight: 400;
+	color: var(--main-color);
+}
+
+html[data-theme="cloud"] form label input[type="checkbox"],
+html[data-theme="cloud"] form label input[type="radio"] {
+	accent-color: var(--cloud-accent);
+}
+
+html[data-theme="cloud"] form details summary {
+	color: var(--gray);
+	font-size: 0.9rem;
+}
+
+html[data-theme="cloud"] #connect form > button,
+html[data-theme="cloud"] .dialog form > button:not(.danger) {
+	min-height: 40px;
+	padding: 0 18px;
+	font-size: 15px;
+	font-weight: 600;
+	border-radius: 8px;
+}
+
+html[data-theme="cloud"] #connect form > button {
+	width: 100%;
+}
+
+html[data-theme="cloud"] #theme-switcher summary,
+html[data-theme="cloud"] #theme-switcher ul {
+	background: var(--cloud-surface);
+	color: var(--main-color);
+	border: 1px solid var(--cloud-border);
+}
+
+html[data-theme="cloud"] #theme-switcher summary {
+	padding: 7px 12px;
+	box-shadow: 0 2px 6px var(--cloud-shadow);
+}
+
+html[data-theme="cloud"] #theme-switcher ul {
+	border-top: 0;
+}
+
+html[data-theme="cloud"] #theme-switcher ul button {
+	color: var(--main-color);
+	background: transparent;
+	border-radius: 6px;
+}
+
+html[data-theme="cloud"] #theme-switcher ul button:hover {
+	background: var(--buffer-button-background-hover);
+}
+
+html[data-theme="cloud"] .dialog .dialog-body {
+	border-radius: 14px;
+	border: 1px solid var(--cloud-border);
+	box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+}
+
+/* ---- Phones: slide-in drawers ---- */
+
+@media (max-width: 640px) {
+	html[data-theme="cloud"] #buffer-list,
+	html[data-theme="cloud"] #member-list {
+		position: fixed;
+		top: 0;
+		bottom: 0;
+		z-index: 1000;
+		width: var(--cloud-drawer-width);
+		max-width: none;
+		min-width: 0;
+		transition: transform 0.22s ease-out;
+	}
+
+	html[data-theme="cloud"] #buffer-list {
+		left: 0;
+		transform: translateX(-100%);
+	}
+
+	html[data-theme="cloud"] #member-list {
+		right: 0;
+		width: var(--cloud-members-drawer-width);
+		transform: translateX(100%);
+	}
+
+	html[data-theme="cloud"] #buffer-list.expand,
+	html[data-theme="cloud"] #member-list.expand {
+		transform: none;
+		grid-column: auto;
+	}
+
+	/* The base mobile layout hides the lists by zeroing their width;
+	 * drawers slide instead, so keep them laid out. */
+	html[data-theme="cloud"] #buffer-list ul,
+	html[data-theme="cloud"] #member-list > section {
+		width: auto;
+		flex: 1;
+	}
+
+	/* The expander becomes a 44px menu button that peeks out of the
+	 * closed drawer at the screen edge, and closes it when open. */
+	html[data-theme="cloud"] .expander {
+		position: absolute;
+		top: 6px;
+		width: 44px;
+		height: 44px;
+		border-radius: 10px;
+		background: transparent;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		gap: 5px;
+	}
+
+	html[data-theme="cloud"] #buffer-list .expander {
+		left: 100%;
+		margin-left: 2px;
+	}
+
+	html[data-theme="cloud"] #member-list .expander {
+		right: 100%;
+		margin-right: 2px;
+	}
+
+	html[data-theme="cloud"] .expander span {
+		width: 20px;
+		height: 0;
+		margin: 0;
+		border-width: 2px 0 0;
+		border-color: var(--main-color);
+		border-radius: 1px;
+	}
+
+	html[data-theme="cloud"] .expand .expander span {
+		border-color: var(--cloud-sidebar-heading);
+	}
+
+	html[data-theme="cloud"] #member-list.expand .expander span {
+		border-color: var(--main-color);
+	}
+
+	html[data-theme="cloud"] #buffer-header {
+		padding: 0 48px;
+		min-height: 56px;
+	}
+
+	html[data-theme="cloud"] #buffer-header .title {
+		padding-left: 4px;
+	}
+
+	html[data-theme="cloud"] #buffer-header .description {
+		padding-left: 4px;
+	}
+
+	html[data-theme="cloud"] #buffer-list li a,
+	html[data-theme="cloud"] #member-list li a {
+		min-height: 44px;
+		font-size: 16px;
+	}
+
+	html[data-theme="cloud"] #composer textarea {
+		font-size: 16px; /* stops iOS zooming in on focus */
+	}
+
+	html[data-theme="cloud"] .drawer-backdrop {
+		display: block;
+		position: fixed;
+		inset: 0;
+		z-index: 999;
+		background: var(--cloud-backdrop);
+		border: 0;
+		border-radius: 0;
+		padding: 0;
+		cursor: default;
+	}
+
+	html[data-theme="cloud"] .drawer-backdrop:hover {
+		background: var(--cloud-backdrop);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html[data-theme="cloud"] #buffer-list,
+	html[data-theme="cloud"] #member-list {
+		transition: none;
+	}
+}

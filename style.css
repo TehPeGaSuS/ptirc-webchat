@@ -1,0 +1,2489 @@
+:root {
+	/* Lets native form controls (namely the <select> popup used by
+	 * ThemeSwitcher/SettingsForm, and scrollbars) follow the OS/browser's
+	 * own dark chrome instead of defaulting to a plain white popup no
+	 * matter what our own CSS says - our custom colors can style the
+	 * closed <select> itself, but not that popup. */
+	color-scheme: light dark;
+
+	--main-background: white;
+	--main-color: black;
+	--sidebar-background: #e3e3e3;
+	--network-header-background: #d2d2d2;
+	--expander-background: #b5b5b5;
+	--expander-background-hover: #a6a6a6;
+	--expander-border: #6c6c6c;
+
+	--button-color: #eff7ef;
+	--button-background: #545499;
+	--button-background-hover: #00007C;
+	--button-border: #e3e3e3;
+
+	--danger-button-color: #eff7ef;
+	--danger-button-background: #db2626;
+	--danger-button-background-hover: #B20000;
+	--danger-button-border: #e3e3e3;
+
+	--buffer-button-background-hover: #e3e3e3;
+
+	--green: green;
+	--gray: #4a4a4a;
+	--red: #db2626;
+}
+
+@media (prefers-color-scheme: dark) {
+	/* Only applies when no explicit theme override is set below (an
+	 * attribute selector like :root[data-theme="light"] is always more
+	 * specific than a bare :root, even inside a media query, so it wins
+	 * regardless of source order). */
+	:root {
+		--main-background: #212529;
+		--main-color: #f8f9fa;
+		--sidebar-background: #131618;
+		--network-header-background: #1d2124;
+		--expander-background: #424446;
+		--expander-background-hover: #2a2d2f;
+
+		--button-background: #282879;
+		--button-background-hover: #00007C;
+		--button-border: #131618;
+
+		--danger-button-background: #B20000;
+		--danger-button-background-hover: red;
+		--danger-button-border: #131618;
+
+		--buffer-button-background-hover: #131618;
+
+		--green: #53b266;
+		--gray: #979797;
+		--red: #fb615b;
+	}
+}
+
+/* Explicit theme overrides (Settings > Theme), taking priority over the
+ * prefers-color-scheme-driven "Auto" behavior above regardless of OS
+ * preference. */
+:root[data-theme="light"] {
+	color-scheme: light;
+	--main-background: white;
+	--main-color: black;
+	--sidebar-background: #e3e3e3;
+	--network-header-background: #d2d2d2;
+	--expander-background: #b5b5b5;
+	--expander-background-hover: #a6a6a6;
+
+	--button-background: #545499;
+	--button-background-hover: #00007C;
+	--button-border: #e3e3e3;
+
+	--danger-button-background: #db2626;
+	--danger-button-background-hover: #B20000;
+	--danger-button-border: #e3e3e3;
+
+	--buffer-button-background-hover: #e3e3e3;
+
+	--green: green;
+	--gray: #4a4a4a;
+	--red: #db2626;
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--main-background: #212529;
+	--main-color: #f8f9fa;
+	--sidebar-background: #131618;
+	--network-header-background: #1d2124;
+	--expander-background: #424446;
+	--expander-background-hover: #2a2d2f;
+
+	--button-background: #282879;
+	--button-background-hover: #00007C;
+	--button-border: #131618;
+
+	--danger-button-background: #B20000;
+	--danger-button-background-hover: red;
+	--danger-button-border: #131618;
+
+	--buffer-button-background-hover: #131618;
+
+	--green: #53b266;
+	--gray: #979797;
+	--red: #fb615b;
+}
+
+html {
+	scrollbar-color: #8e8e8e transparent;
+}
+
+html, body {
+	height: 100%;
+	padding: 0;
+	margin: 0;
+	overflow: hidden;
+}
+
+body {
+	display: grid;
+	grid-template-rows: auto 1fr max-content;
+	/* minmax(0, 1fr): a wide header or message must never widen the page. */
+	grid-template-columns: max-content minmax(0, 1fr) max-content;
+	font-family: monospace;
+}
+
+noscript {
+	display: block;
+	margin: 0 auto;
+	max-width: 600px;
+	grid-column-start: 2;
+}
+
+button {
+	background: var(--button-background);
+	transition: background 0.25s linear;
+	color: var(--button-color);
+	padding: 0.25rem 0.5rem;
+	border-style: solid;
+	border-color: var(--button-border);
+	border-width: 1px;
+	font-size: 0.8rem;
+	cursor: pointer;
+}
+
+button:hover {
+	background: var(--button-background-hover);
+}
+
+button.danger {
+	background: var(--danger-button-background);
+	color: var(--danger-button-color);
+	border-color: var(--danger-button-border);
+}
+
+button.danger:hover {
+	background: var(--danger-button-background-hover);
+}
+
+#buffer, #connect {
+	color: var(--main-color);
+	background: var(--main-background);
+	width: 100%;
+	height: 100%;
+	overflow-x: hidden;
+	overflow-y: auto;
+}
+
+#buffer-list, #member-list {
+	color: var(--main-color);
+	background: var(--main-background);
+	width: 100%;
+	height: 100%;
+
+	/* Capped so an empty panel (e.g. no member list for the active
+	 * buffer) doesn't reserve space, and a long channel/nick name can't
+	 * blow out the sidebar - but not on the mobile full-width overlay
+	 * below, which needs to grow past this. */
+	max-width: 260px;
+
+	background-color: var(--sidebar-background);
+	grid-column: 1;
+	grid-row: 1 / 4;
+
+	display: flex;
+	flex-direction: row;
+}
+
+.expander {
+	display: none;
+	cursor: pointer;
+	padding: 0;
+	margin: 0;
+	background: var(--expander-background);
+	transition: background 0.2s linear;
+	border: none;
+	width: 10px;
+}
+
+.expander:hover {
+	background: var(--expander-background-hover);
+}
+
+.expander span {
+	display: block;
+	width: 100%;
+	height: 2px;
+	margin-bottom: 2px;
+	border-style: solid;
+	border-width: 1px 0;
+	border-color: var(--expander-border);
+}
+
+.add-network-button {
+	flex: 0 0 auto;
+	width: 100%;
+	padding: 8px;
+	border: none;
+	border-top: 1px solid var(--network-header-background);
+	background: var(--sidebar-background);
+	color: var(--main-color);
+	cursor: pointer;
+	text-align: center;
+}
+
+.add-network-button:hover {
+	background: var(--network-header-background);
+}
+
+.buffer-list-inner {
+	display: flex;
+	flex-direction: column;
+	flex: 1 0 auto;
+	min-width: 0;
+	min-height: 0;
+}
+
+#buffer-list > .buffer-list-inner > ul {
+	list-style-type: none;
+	margin: 0;
+	padding: 0;
+	flex: 1 1 auto;
+	overflow-x: hidden;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+#buffer-list li a {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	width: 100%;
+	padding: 2px 10px;
+	box-sizing: border-box;
+	overflow: hidden;
+}
+#buffer-list li a > * {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+#buffer-list li.error a {
+	color: red;
+}
+#buffer-list li.unread-message a {
+	color: #b37400;
+}
+#buffer-list li.unread-highlight a {
+	color: #22009b;
+}
+#buffer-list li.active a {
+	color: white;
+	background-color: var(--gray);
+}
+#buffer-list li:not(.type-server) a {
+	padding-left: 20px;
+}
+
+.network-group {
+	display: flex;
+	flex-direction: column;
+}
+.network-header {
+	display: flex;
+	align-items: center;
+	background-color: var(--network-header-background);
+}
+.network-header li {
+	flex: 1;
+	min-width: 0;
+}
+.network-collapse-toggle {
+	flex: 0 0 auto;
+	background: none;
+	border: none;
+	color: inherit;
+	opacity: 0.6;
+	cursor: pointer;
+	padding: 2px 0 2px 8px;
+	font-size: 0.75rem;
+	line-height: 1;
+}
+.network-collapse-toggle:hover {
+	opacity: 1;
+}
+.network-channels {
+	list-style-type: none;
+	margin: 0;
+	padding: 0;
+}
+
+.unread-badge {
+	flex: 0 0 auto;
+	display: inline-block;
+	min-width: 1.4em;
+	box-sizing: border-box;
+	padding: 0 5px;
+	border-radius: 999px;
+	font-size: 0.7rem;
+	line-height: 1.5;
+	text-align: center;
+	background-color: var(--gray);
+	color: white;
+}
+#buffer-list li.unread-highlight .unread-badge {
+	background-color: var(--red);
+	color: white;
+}
+#buffer-list li.active .unread-badge {
+	background-color: rgba(255, 255, 255, 0.3);
+}
+
+#member-list-header {
+	color: var(--main-color);
+	background-color: var(--main-background);
+	box-sizing: border-box;
+	padding: 5px 10px;
+	border-bottom: 1px solid var(--sidebar-background);
+}
+
+#buffer-header {
+	color: var(--main-color);
+	background-color: var(--main-background);
+	box-sizing: border-box;
+	border-bottom: 1px solid var(--sidebar-background);
+
+	grid-row: 1;
+	grid-column: 2;
+
+	display: grid;
+	grid-template-rows: 1fr auto;
+	grid-template-columns: 1fr auto;
+}
+
+#buffer-header .title {
+	display: none;
+	padding: 5px 10px;
+	font-weight: bold;
+	grid-row: 1;
+	grid-column: 1;
+}
+
+#buffer-header .description {
+	padding: 5px 10px;
+	grid-row: 2;
+	grid-column: 1;
+	max-height: 20vh;
+	overflow-y: auto;
+	overflow-wrap: break-word;
+}
+
+#buffer-header .description-panel {
+	display: none;
+}
+
+#buffer-header .actions {
+	grid-row: 1 / 3;
+	grid-column: 2;
+}
+
+#buffer-header .status-here {
+	color: var(--green);
+}
+#buffer-header .status-gone {
+	color: orange;
+}
+#buffer-header .status-offline {
+	color: red;
+}
+
+.actions {
+	display: flex;
+	flex-direction: row;
+	justify-content: center;
+}
+
+.actions button {
+	border-width: 0 0 0px 1px;
+}
+
+#buffer {
+	grid-row: 2;
+	grid-column: 2;
+}
+
+#buffer:focus {
+	outline: none;
+}
+
+#member-list {
+	grid-row: 1 / 4;
+	grid-column: 3;
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: row;
+}
+
+#member-list > section {
+	display: flex;
+	flex-direction: column;
+}
+
+#member-list-header {
+	border-left: 1px solid var(--sidebar-background);
+}
+
+@media (max-width: 640px) {
+	#buffer-list ul {
+		width: 0px;
+	}
+
+	#buffer-list.expand {
+		z-index: 999;
+		grid-column: 1 / 4;
+		max-width: none;
+	}
+
+	#buffer-list.expand ul {
+		width: auto;
+	}
+}
+
+#member-list ul {
+	list-style-type: none;
+	margin: 0;
+	padding: 0;
+	flex-grow: 1;
+	overflow-x: hidden;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+#member-list li a {
+	display: inline-block;
+	width: 100%;
+	padding: 2px 10px;
+	box-sizing: border-box;
+}
+#member-list li a.away {
+	color: var(--gray);
+}
+
+.membership { /* fallback */
+	color: purple;
+}
+.membership.owner {
+	color: red;
+}
+.membership.admin {
+	color: blue;
+}
+.membership.operator {
+	color: var(--green);
+}
+.membership.halfop {
+	color: orange;
+}
+.membership.voice {
+	color: yellow;
+}
+
+#composer {
+	color: var(--main-color);
+	background: var(--main-background);
+	grid-row: 3;
+	grid-column: 2 / 3;
+	border-top: 1px solid var(--sidebar-background);
+	display: flex;
+	position: relative;
+}
+@keyframes composer-spinner {
+	from { transform: rotate(0deg); }
+	to { transform: rotate(360deg); }
+}
+#composer textarea {
+	flex: 1;
+	align-self: center;
+	resize: none;
+	overflow-y: hidden;
+	font: inherit;
+	line-height: 1.35;
+	height: 35px;
+	box-sizing: border-box;
+	padding: 10px;
+}
+#composer textarea, #composer textarea:focus {
+	border: none;
+	background: none;
+	outline: none;
+}
+#composer-buttons {
+	display: flex;
+	align-items: center;
+	padding-right: 4px;
+	gap: 1px;
+}
+#composer-buttons button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 3px;
+	border: none;
+	font-size: 1.25em;
+	color: inherit;
+	background: transparent;
+	border-radius: 3px;
+}
+#composer-buttons button:not([disabled]):hover {
+	background: var(--buffer-button-background-hover);
+}
+#composer-spinner .x-icon {
+	display: none;
+}
+#composer-spinner .spinner-icon {
+	display: block;
+	animation: composer-spinner 600ms linear infinite;
+}
+#composer-spinner:hover .spinner-icon {
+	display: none;
+}
+#composer-spinner:hover .x-icon {
+	display: block;
+	color: var(--red);
+}
+#composer.dragging {
+	outline: 1px dashed var(--main-color);
+	outline-offset: -1px;
+}
+
+#composer.read-only {
+	display: none;
+}
+
+#connect {
+	position: absolute;
+	top: 0;
+	left: 0;
+	height: 100%;
+}
+#connect form {
+	margin: 0 auto;
+	max-width: 350px;
+	padding: 10px;
+	box-sizing: border-box;
+}
+
+#theme-switcher {
+	position: fixed;
+	top: 12px;
+	right: 12px;
+	z-index: 10;
+	font-size: 0.85em;
+}
+#theme-switcher summary {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 10px;
+	border-radius: 999px;
+	background-color: var(--sidebar-background);
+	color: var(--main-color);
+	cursor: pointer;
+	list-style: none;
+	user-select: none;
+}
+#theme-switcher summary::-webkit-details-marker {
+	display: none;
+}
+#theme-switcher summary svg {
+	opacity: 0.8;
+}
+#theme-switcher[open] summary {
+	border-radius: 12px 12px 0 0;
+}
+#theme-switcher ul {
+	position: absolute;
+	top: 100%;
+	right: 0;
+	margin: 0;
+	padding: 4px;
+	min-width: 100%;
+	list-style: none;
+	background-color: var(--sidebar-background);
+	border-radius: 0 0 12px 12px;
+	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+	white-space: nowrap;
+}
+#theme-switcher ul button {
+	display: block;
+	width: 100%;
+	padding: 5px 10px;
+	border: none;
+	background: transparent;
+	color: var(--main-color);
+	text-align: left;
+	cursor: pointer;
+	border-radius: 6px;
+	font: inherit;
+}
+#theme-switcher ul button:hover {
+	background-color: var(--buffer-button-background-hover);
+}
+#theme-switcher ul button.selected {
+	font-weight: bold;
+}
+
+form input[type="text"],
+form input[type="username"],
+form input[type="password"],
+form input[type="url"],
+form input[type="email"],
+form input[type="search"] {
+	box-sizing: border-box;
+	width: 100%;
+	font-family: inherit;
+	font-size: inherit;
+}
+form label input[type="checkbox"], form label input[type="radio"] {
+	margin-right: 0.5em;
+}
+
+.password-input {
+	position: relative;
+	display: block;
+	width: 100%;
+}
+.password-input input {
+	padding-right: 2em;
+}
+.password-toggle {
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: 2em;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: none;
+	background: transparent;
+	color: inherit;
+	opacity: 0.6;
+	cursor: pointer;
+}
+.password-toggle:hover {
+	opacity: 1;
+}
+
+a {
+	color: var(--green);
+}
+#buffer-list li a, a.timestamp, a.nick {
+	text-decoration: none;
+}
+#buffer-list li a,
+a.nick {
+	color: var(--main-color);
+}
+a.timestamp {
+	color: var(--gray);
+}
+#buffer-list li a:hover, #buffer-list li a:active,
+a.timestamp:hover, a.timestamp:active,
+a.nick:hover, a.nick:active {
+	text-decoration: underline;
+}
+
+details summary[role="button"] {
+	user-select: none;
+	cursor: pointer;
+}
+
+#buffer {
+	box-sizing: border-box;
+	color: var(--gray);
+	word-wrap: break-word;
+}
+#buffer .logline-list {
+	padding: 10px;
+}
+#buffer .logline {
+	white-space: pre-wrap;
+	overflow: auto;
+}
+#buffer .logline.highlight {
+	background-color: rgba(255, 0, 0, 0.12);
+	margin: 0 -10px;
+	padding: 0 10px;
+}
+#buffer .foldgroup-summary {
+	cursor: pointer;
+}
+#buffer .foldgroup-summary:hover {
+	background-color: var(--buffer-button-background-hover);
+}
+#buffer .foldgroup-toggle {
+	display: inline-block;
+	width: 1em;
+	opacity: 0.6;
+}
+#buffer .foldgroup > .logline:not(.foldgroup-summary) {
+	padding-left: 1em;
+	opacity: 0.85;
+}
+#buffer .talk, #buffer .motd, #buffer .nag {
+	color: var(--main-color);
+}
+#buffer .error {
+	color: red;
+}
+#buffer .me-tell {
+	color: #b37400;
+}
+#buffer .highlight .nick {
+	font-weight: bold;
+}
+#buffer .nick-1,
+#member-list .avatar.nick-1 {
+	color: #f25e0d;
+}
+#buffer .nick-2,
+#member-list .avatar.nick-2 {
+	color: #e43611;
+}
+#buffer .nick-3,
+#member-list .avatar.nick-3 {
+	color: #f98a11;
+}
+#buffer .nick-4,
+#member-list .avatar.nick-4 {
+	color: #b4a700;
+}
+#buffer .nick-5,
+#member-list .avatar.nick-5 {
+	color: #89bd3b;
+}
+#buffer .nick-6,
+#member-list .avatar.nick-6 {
+	color: #4ea847;
+}
+#buffer .nick-7,
+#member-list .avatar.nick-7 {
+	color: #287e52;
+}
+#buffer .nick-8,
+#member-list .avatar.nick-8 {
+	color: #117873;
+}
+#buffer .nick-9,
+#member-list .avatar.nick-9 {
+	color: #0083a7;
+}
+#buffer .nick-10,
+#member-list .avatar.nick-10 {
+	color: #2a6596;
+}
+#buffer .nick-11,
+#member-list .avatar.nick-11 {
+	color: #385189;
+}
+#buffer .nick-12,
+#member-list .avatar.nick-12 {
+	color: #434078;
+}
+#buffer .nick-13,
+#member-list .avatar.nick-13 {
+	color: #5e4279;
+}
+#buffer .nick-14,
+#member-list .avatar.nick-14 {
+	color: #7a447a;
+}
+#buffer .nick-15,
+#member-list .avatar.nick-15 {
+	color: #e92980;
+}
+#buffer .nick-16,
+#member-list .avatar.nick-16 {
+	color: #ec273e;
+}
+
+#buffer .separator {
+	display: flex;
+	align-items: center;
+	text-align: center;
+	text-transform: lowercase;
+	font-variant: small-caps;
+	user-select: none;
+}
+#buffer .separator::before, #buffer .separator::after {
+	content: "";
+	flex: 1;
+	border-bottom: 1px solid transparent;
+}
+#buffer .date-separator {
+	color: #757575;
+}
+#buffer .date-separator::before, #buffer .date-separator::after {
+	border-color: #ddd;
+}
+#buffer .unread-separator {
+	color: #ff3535;
+}
+#buffer .unread-separator::before, #buffer .unread-separator::after {
+	border-color: #ff3535;
+}
+
+#error-msg {
+	color: white;
+	background-color: red;
+	position: fixed;
+	bottom: 2rem;
+	right: 0;
+	padding: 0.5rem;
+	margin: 0.5rem;
+}
+
+#error-msg button, .dialog button.dialog-close {
+	border: none;
+	background: transparent;
+	color: inherit;
+	font-size: inherit;
+	padding: 0;
+}
+
+.error-text {
+	color: red;
+}
+
+.dialog {
+	position: fixed;
+	/* Above the phone drawers and their menu buttons (z-index 1000). */
+	z-index: 2000;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background-color: rgba(0, 0, 0, 0.5);
+	overflow: auto;
+}
+.dialog .dialog-body {
+	background-color: var(--main-background);
+	color: var(--main-color);
+	margin: 20px auto;
+	max-width: 500px;
+	padding: 15px;
+	border: 1px solid rgba(0, 0, 0, 0.6);
+}
+.dialog .dialog-header {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-bottom: 1em;
+}
+.dialog .dialog-header h2 {
+	flex-grow: 1;
+	margin: 0;
+}
+.dialog .dialog-header button.dialog-close {
+	font-size: 1.5em;
+	padding: 0 5px;
+}
+.dialog h2 {
+	margin-top: 0;
+}
+.dialog form button:not([type="button"]) {
+	float: right;
+}
+.dialog form {
+	overflow: auto; /* hack to clear floating elements */
+}
+
+.dialog .protocol-handler {
+	display: flex;
+	flex-direction: row;
+}
+.dialog .protocol-handler .left {
+	flex-grow: 1;
+}
+
+kbd {
+	background-color: #f0f0f0;
+	border: 1px solid #bfbfbf;
+	box-shadow: inset 0 1px 0 0 #fff, inset 0 -2px 0 0 #d9d9d9;
+	display: inline-block;
+	font-size: 80%;
+	margin: 3px;
+	min-width: 1em;
+	text-align: center;
+	white-space: nowrap;
+	padding: 2px 4px;
+	font-family: monospace;
+	border-radius: 3px;
+}
+
+ul.switcher-list {
+	list-style-type: none;
+	margin: 0;
+	padding: 0;
+	margin-top: 10px;
+}
+ul.switcher-list li a {
+	display: inline-block;
+	width: 100%;
+	padding: 5px 10px;
+	margin: 4px 0;
+	box-sizing: border-box;
+	text-decoration: none;
+	color: inherit;
+}
+ul.switcher-list li a.selected {
+	background-color: rgba(0, 0, 0, 0.1);
+}
+ul.switcher-list .server {
+	float: right;
+	opacity: 0.8;
+}
+
+@media (prefers-color-scheme: dark) {
+	html:not([data-theme]) {
+		scrollbar-color: var(--gray) transparent;
+	}
+
+	html:not([data-theme]) #buffer-list li.unread-message a {
+		color: var(--green);
+	}
+
+	html:not([data-theme]) #buffer-list li.unread-highlight a {
+		color: #0062cc;
+	}
+
+	html:not([data-theme]) #buffer-list li.active a {
+		color: var(--sidebar-background);
+		background-color: white;
+	}
+
+	html:not([data-theme]) #buffer-header .status-gone {
+		color: #fb885b;
+	}
+
+	html:not([data-theme]) #buffer-header .status-offline {
+		color: var(--red);
+	}
+
+	html:not([data-theme]) form input[type="text"],
+	html:not([data-theme]) form input[type="username"],
+	html:not([data-theme]) form input[type="password"],
+	html:not([data-theme]) form input[type="url"],
+	html:not([data-theme]) form input[type="email"],
+	html:not([data-theme]) form input[type="search"] {
+		color: #ffffff;
+		background: var(--sidebar-background);
+		border: 1px solid #495057;
+		padding: 0.25rem 0.375rem;
+	}
+
+	html:not([data-theme]) form input[type="text"]:focus,
+	html:not([data-theme]) form input[type="username"]:focus,
+	html:not([data-theme]) form input[type="password"]:focus,
+	html:not([data-theme]) form input[type="url"]:focus,
+	html:not([data-theme]) form input[type="email"]:focus,
+	html:not([data-theme]) form input[type="search"]:focus {
+		outline: 0;
+		border-color: #3897ff;
+	}
+
+	html:not([data-theme]) #buffer {
+		background: var(--main-background);
+	}
+
+	html:not([data-theme]) #buffer .error {
+		color: var(--red);
+	}
+
+	html:not([data-theme]) #buffer .me-tell {
+		color: #e16b97;
+	}
+
+	html:not([data-theme]) #buffer .date-separator {
+		color: #757575;
+	}
+
+	html:not([data-theme]) #buffer .date-separator::before,
+	html:not([data-theme]) #buffer .date-separator::after {
+		border-color: #373737;
+	}
+
+	html:not([data-theme]) #buffer .unread-separator {
+		color: var(--green);
+	}
+
+	html:not([data-theme]) #buffer .unread-separator::before,
+	html:not([data-theme]) #buffer .unread-separator::after {
+		border-color: var(--green);
+	}
+
+	html:not([data-theme]) #error-msg {
+		color: black;
+		background-color: #efa3aa;
+	}
+
+	html:not([data-theme]) #error-msg a {
+		color: black;
+	}
+
+	html:not([data-theme]) .error-text {
+		color: #efa3aa;
+	}
+
+	html:not([data-theme]) #buffer .nick-8,
+	html:not([data-theme]) #member-list .avatar.nick-8 {
+		color: #6bccc7;
+	}
+
+	html:not([data-theme]) #buffer .nick-10,
+	html:not([data-theme]) #member-list .avatar.nick-10 {
+		color: #6296c1;
+	}
+
+	html:not([data-theme]) #buffer .nick-11,
+	html:not([data-theme]) #member-list .avatar.nick-11 {
+		color: #c6b5df;
+	}
+
+	html:not([data-theme]) #buffer .nick-12,
+	html:not([data-theme]) #member-list .avatar.nick-12 {
+		color: #9995df;
+	}
+
+	html:not([data-theme]) #buffer .nick-13,
+	html:not([data-theme]) #member-list .avatar.nick-13 {
+		color: #8b62b3;
+	}
+
+	html:not([data-theme]) #buffer .nick-15,
+	html:not([data-theme]) #member-list .avatar.nick-15 {
+		color: #e3418b;
+	}
+
+	html:not([data-theme]) kbd {
+		--outline-color: #6e7681;
+
+		background-color: transparent;
+		border: 1px solid var(--outline-color);
+		box-shadow: inset 0 -1px 0 var(--outline-color);
+	}
+
+	html:not([data-theme]) ul.switcher-list li a.selected {
+		background-color: rgba(255, 255, 255, 0.1);
+	}
+}
+
+/* Explicit "Dark"/"Discord-ish" theme overrides: same rules as the
+ * auto-dark block above, but applied unconditionally instead of only
+ * under OS dark preference, so choosing a dark theme while the OS is
+ * in light mode (or vice versa) looks correct either way. Discord-ish
+ * shares these with Dark since it's a dark palette too. */
+html:is([data-theme="dark"], [data-palette]) {
+	scrollbar-color: var(--gray) transparent;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer-list li.unread-message a {
+	color: var(--green);
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer-list li.unread-highlight a {
+	color: #0062cc;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer-list li.active a {
+	color: var(--sidebar-background);
+	background-color: white;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer-header .status-gone {
+	color: #fb885b;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer-header .status-offline {
+	color: var(--red);
+}
+
+html:is([data-theme="dark"], [data-palette]) form input[type="text"],
+html:is([data-theme="dark"], [data-palette]) form input[type="username"],
+html:is([data-theme="dark"], [data-palette]) form input[type="password"],
+html:is([data-theme="dark"], [data-palette]) form input[type="url"],
+html:is([data-theme="dark"], [data-palette]) form input[type="email"],
+html:is([data-theme="dark"], [data-palette]) form input[type="search"] {
+	color: #ffffff;
+	background: var(--sidebar-background);
+	border: 1px solid #495057;
+	padding: 0.25rem 0.375rem;
+}
+
+html:is([data-theme="dark"], [data-palette]) form input[type="text"]:focus,
+html:is([data-theme="dark"], [data-palette]) form input[type="username"]:focus,
+html:is([data-theme="dark"], [data-palette]) form input[type="password"]:focus,
+html:is([data-theme="dark"], [data-palette]) form input[type="url"]:focus,
+html:is([data-theme="dark"], [data-palette]) form input[type="email"]:focus,
+html:is([data-theme="dark"], [data-palette]) form input[type="search"]:focus {
+	outline: 0;
+	border-color: #3897ff;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer {
+	background: var(--main-background);
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .error {
+	color: var(--red);
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .me-tell {
+	color: #e16b97;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .date-separator {
+	color: #757575;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .date-separator::before,
+html:is([data-theme="dark"], [data-palette]) #buffer .date-separator::after {
+	border-color: #373737;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .unread-separator {
+	color: var(--green);
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .unread-separator::before,
+html:is([data-theme="dark"], [data-palette]) #buffer .unread-separator::after {
+	border-color: var(--green);
+}
+
+html:is([data-theme="dark"], [data-palette]) #error-msg {
+	color: black;
+	background-color: #efa3aa;
+}
+
+html:is([data-theme="dark"], [data-palette]) #error-msg a {
+	color: black;
+}
+
+html:is([data-theme="dark"], [data-palette]) .error-text {
+	color: #efa3aa;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-8,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-8 {
+	color: #6bccc7;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-10,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-10 {
+	color: #6296c1;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-11,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-11 {
+	color: #c6b5df;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-12,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-12 {
+	color: #9995df;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-13,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-13 {
+	color: #8b62b3;
+}
+
+html:is([data-theme="dark"], [data-palette]) #buffer .nick-15,
+html:is([data-theme="dark"], [data-palette]) #member-list .avatar.nick-15 {
+	color: #e3418b;
+}
+
+html:is([data-theme="dark"], [data-palette]) kbd {
+	--outline-color: #6e7681;
+
+	background-color: transparent;
+	border: 1px solid var(--outline-color);
+	box-shadow: inset 0 -1px 0 var(--outline-color);
+}
+
+html:is([data-theme="dark"], [data-palette]) ul.switcher-list li a.selected {
+	background-color: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 640px) {
+	.expander {
+		display: block;
+	}
+
+	#buffer-list ul, #member-list > section {
+		width: 0px;
+	}
+
+	#buffer-list.expand, #member-list.expand {
+		z-index: 999;
+		grid-column-start: 1;
+		grid-column-end: 4;
+		max-width: none;
+	}
+
+	#buffer-list.expand ul {
+		width: auto;
+	}
+
+	#member-list.expand > section {
+		width: 100%;
+	}
+
+	#member-list-header {
+		border-left: none;
+	}
+
+	#buffer-header {
+		grid-template-columns: 1fr min-content;
+	}
+
+	#buffer-header .title {
+		display: block;
+	}
+
+	/* Topic: one line with an ellipsis, tap to show it all. */
+	#buffer-header .description {
+		max-height: none;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		cursor: pointer;
+	}
+	/* Tapped: the full topic in a full-width panel dropping down from the
+	 * header, over the messages, so the header buttons don't squeeze it. */
+	#buffer-header {
+		position: relative;
+	}
+	#buffer-header .description-panel {
+		display: block;
+		position: absolute;
+		top: 100%;
+		left: 0;
+		right: 0;
+		z-index: 20;
+		box-sizing: border-box;
+		padding: 12px 16px;
+		max-height: 50vh;
+		overflow-y: auto;
+		overflow-wrap: break-word;
+		color: var(--main-color);
+		background: var(--main-background);
+		border-bottom: 1px solid var(--sidebar-background);
+		box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+	}
+	#buffer-header .description:focus {
+		outline: none;
+	}
+}
+
+@media (pointer: none), (pointer: coarse) {
+	#buffer-list li a, #member-list li a {
+		padding: 7px 10px;
+	}
+}
+
+/* Avatars: rendered always, shown only with the extended layout density.
+ * The nick-N class sets "color"; the circle is painted in that colour and
+ * the letter in the page background colour. */
+.avatar {
+	display: none;
+	flex: 0 0 auto;
+	width: 1.6em;
+	height: 1.6em;
+	border-radius: 50%;
+	align-items: center;
+	justify-content: center;
+	background: currentColor;
+	font-family: system-ui, sans-serif;
+	font-weight: 700;
+	line-height: 1;
+	vertical-align: middle;
+}
+.avatar > span {
+	color: var(--main-background);
+	font-size: 0.75em;
+}
+html[data-no-nick-colors] :is(#buffer, #member-list) .avatar {
+	color: var(--gray);
+}
+
+/* Extended layout: IRCCloud-style. A 32px avatar column, the nick on its
+ * own line with the message under it, the time on the right; consecutive
+ * messages from one nick (".continuation") drop the avatar and nick. */
+html[data-density="extended"] .avatar {
+	display: inline-flex;
+}
+html[data-density="extended"] #buffer .logline:has(> .prefix) {
+	display: grid;
+	grid-template-columns: 32px minmax(0, 1fr) max-content;
+	column-gap: 10px;
+	align-items: start;
+}
+html[data-density="extended"] #buffer .logline > .timestamp {
+	grid-column: 3;
+	grid-row: 1;
+	font-size: 0.8em;
+	padding-top: 0.15em;
+}
+html[data-density="extended"] #buffer .logline > .prefix {
+	grid-column: 1;
+	grid-row: 1;
+	text-align: center;
+}
+html[data-density="extended"] #buffer .logline > .body {
+	grid-column: 2;
+	grid-row: 1;
+}
+html[data-density="extended"] #buffer .logline.talk > .prefix,
+html[data-density="extended"] #buffer .logline.notice > .prefix {
+	display: contents;
+}
+html[data-density="extended"] #buffer .logline > .prefix > .avatar {
+	grid-column: 1;
+	grid-row: 1 / 3;
+	width: 32px;
+	height: 32px;
+	margin-top: 2px;
+}
+html[data-density="extended"] #buffer .logline > .prefix > .avatar > span {
+	font-size: 15px;
+}
+html[data-density="extended"] #buffer .logline > .prefix > .nick-with-mode {
+	grid-column: 2;
+	grid-row: 1;
+	justify-self: start;
+	font-weight: 700;
+}
+html[data-density="extended"] #buffer .logline.talk > .body,
+html[data-density="extended"] #buffer .logline.notice > .body {
+	grid-row: 2;
+}
+html[data-density="extended"] #buffer .logline:not(.continuation):is(.talk, .notice) {
+	margin-top: 8px;
+}
+html[data-density="extended"] #buffer .logline.continuation > .prefix > :is(.avatar, .nick-with-mode) {
+	display: none;
+}
+html[data-density="extended"] #buffer .logline.continuation > .body {
+	grid-row: 1;
+}
+html[data-density="extended"] #buffer .logline.continuation > .timestamp {
+	visibility: hidden;
+}
+html[data-density="extended"] #buffer .logline.continuation:hover > .timestamp {
+	visibility: visible;
+}
+html[data-density="extended"] #buffer .nick-caret {
+	display: none;
+}
+html[data-density="extended"] #buffer .logline:not(.talk, .notice, .me-tell, .foldgroup-summary) > .prefix {
+	visibility: hidden;
+}
+html[data-density="extended"] #member-list .avatar {
+	width: 24px;
+	height: 24px;
+	margin-right: 8px;
+}
+html[data-density="extended"] #member-list .avatar > span {
+	font-size: 12px;
+}
+html[data-density="extended"] #member-list li a {
+	display: flex;
+	align-items: center;
+	padding-top: 4px;
+	padding-bottom: 4px;
+}
+
+/* Compact layout: WeeChat-style columns, time | nick | message, with
+ * wrapped lines aligned under the message. Lines without a prefix
+ * (nags, separators) keep the plain flow. */
+html:not([data-density="extended"]) #buffer .logline:has(> .prefix) {
+	display: grid;
+	grid-template-columns: max-content var(--prefix-width, 12ch) minmax(0, 1fr);
+	column-gap: 0.5em;
+}
+html:not([data-density="extended"]) #buffer .logline > .prefix {
+	text-align: right;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+html:not([data-density="extended"]) #buffer .logline > .body {
+	min-width: 0;
+	padding-left: 0.5em;
+	border-left: 1px solid var(--sidebar-background);
+}
+html:not([data-density="extended"]) #buffer .nick-caret {
+	display: none;
+}
+#buffer .logline > .prefix {
+	color: var(--gray);
+	font-variant-ligatures: none; /* keep "-->" as three characters */
+}
+
+/* Display toggles (applyDisplay in components/app.js). */
+#buffer {
+	font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+}
+html[data-proportional] #buffer {
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+html body #buffer {
+	font-size: var(--chat-font-size, 14px);
+}
+html[data-no-nick-colors] #buffer .nick {
+	color: var(--main-color);
+}
+html[data-no-mode-symbols] #member-list .membership {
+	display: none;
+}
+
+/* Message formatting (lib/format.js). Markers stay in the DOM and are
+ * shown again when a formatting setting is off. */
+#buffer .fmt-marker {
+	display: none;
+}
+#buffer .fmt-code {
+	font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+	font-size: 0.92em;
+	padding: 0.05em 0.35em;
+	border-radius: 4px;
+	color: var(--main-color);
+	background: color-mix(in srgb, var(--main-color) 10%, transparent);
+	border: 1px solid color-mix(in srgb, var(--main-color) 14%, transparent);
+}
+#buffer .fmt-quote {
+	display: inline-block;
+	padding-left: 0.6em;
+	border-left: 3px solid color-mix(in srgb, var(--main-color) 30%, transparent);
+	color: color-mix(in srgb, var(--main-color) 75%, transparent);
+}
+html[data-no-format-code] #buffer .fmt-code .fmt-marker,
+html[data-no-format-quotes] #buffer .fmt-quote > .fmt-marker {
+	display: inline;
+}
+html[data-no-format-code] #buffer .fmt-code {
+	font: inherit;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+}
+html[data-no-format-quotes] #buffer .fmt-quote {
+	display: inline;
+	padding-left: 0;
+	border-left: 0;
+	color: inherit;
+}
+
+.settings-suboptions {
+	margin: 4px 0 0 1.6em;
+}
+.settings-suboptions label:has(input:disabled) {
+	opacity: 0.5;
+}
+
+/* mIRC formatting (lib/ansi.js parse, lib/format.js). Colours come in as
+ * --irc-fg/--irc-bg on the span; data-no-format-colors neutralises it all. */
+:is(#buffer, .composer-preview) .irc-bold { font-weight: bold; }
+:is(#buffer, .composer-preview) .irc-italic { font-style: italic; }
+:is(#buffer, .composer-preview) .irc-underline { text-decoration: underline; }
+:is(#buffer, .composer-preview) .irc-strike { text-decoration: line-through; }
+:is(#buffer, .composer-preview) .irc-underline.irc-strike { text-decoration: underline line-through; }
+:is(#buffer, .composer-preview) .irc-mono { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+:is(#buffer, .composer-preview) .irc-fg { color: var(--irc-fg, currentColor); }
+
+/* Readability: senders pick colours for their own background. Clamp the
+ * lightness (keeping hue and chroma) when there is no explicit background
+ * from the sender: dark colours get lighter on dark themes, light colours
+ * get darker on light themes. Browsers without relative colour syntax keep
+ * the colour above as-is. */
+html:not([data-no-format-colors]) :is(#buffer, .composer-preview) .irc-fg:not(.irc-bg) {
+	color: oklch(from var(--irc-fg, currentColor) min(l, 0.6) c h);
+}
+html:is([data-theme="dark"], [data-palette]):not([data-no-format-colors]) :is(#buffer, .composer-preview) .irc-fg:not(.irc-bg) {
+	color: oklch(from var(--irc-fg, currentColor) max(l, 0.7) c h);
+}
+@media (prefers-color-scheme: dark) {
+	html:not([data-theme], [data-no-format-colors]) :is(#buffer, .composer-preview) .irc-fg:not(.irc-bg) {
+		color: oklch(from var(--irc-fg, currentColor) max(l, 0.7) c h);
+	}
+}
+:is(#buffer, .composer-preview) .irc-bg { background-color: var(--irc-bg, transparent); }
+html[data-no-format-colors] #buffer :is(.irc-bold, .irc-italic, .irc-underline, .irc-strike, .irc-mono, .irc-fg, .irc-bg) {
+	font: inherit;
+	text-decoration: none;
+	color: inherit;
+	background: none;
+}
+
+/* Mentions of channel members in message text (lib/format.js). */
+#buffer .mention {
+	font-weight: 600;
+}
+html[data-no-mention-colors] #buffer .mention {
+	color: inherit;
+	font-weight: inherit;
+}
+
+.font-size-setting {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.font-size-setting input[type="range"] {
+	flex: 1;
+	max-width: 220px;
+}
+.font-size-setting output {
+	min-width: 3.5em;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Composer formatting button, panel (components/formatter.js) and preview. */
+#composer-format {
+	flex: 0 0 auto;
+	align-self: center;
+	width: 34px;
+	height: 34px;
+	margin: 0 4px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--main-color);
+	font: 700 16px/1 system-ui, sans-serif;
+	text-decoration: underline;
+	text-decoration-color: #e0453a;
+	text-decoration-thickness: 3px;
+	text-underline-offset: 3px;
+}
+#composer-format:hover, #composer-format.active {
+	background: var(--buffer-button-background-hover);
+}
+.formatter, .composer-preview {
+	position: absolute;
+	left: 8px;
+	right: 8px;
+	bottom: calc(100% + 6px);
+	z-index: 30;
+	box-sizing: border-box;
+	color: var(--main-color);
+	background: var(--main-background);
+	border: 1px solid var(--sidebar-background);
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.composer-preview {
+	padding: 6px 12px;
+	font-size: 0.9em;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+.formatter + .composer-preview {
+	display: none;
+}
+.formatter {
+	padding: 10px;
+	max-width: 420px;
+}
+.formatter-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+.formatter-style {
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: 1px solid var(--sidebar-background);
+	border-radius: 6px;
+	background: transparent;
+	color: var(--main-color);
+	font: 16px/1 system-ui, sans-serif;
+}
+.formatter-style:hover {
+	background: var(--buffer-button-background-hover);
+}
+.formatter-style.b { font-weight: 700; }
+.formatter-style.i { font-style: italic; font-family: Georgia, serif; }
+.formatter-style.u { text-decoration: underline; }
+.formatter-style.s { text-decoration: line-through; }
+.formatter-tabs {
+	display: flex;
+	margin-left: auto;
+	border: 1px solid var(--sidebar-background);
+	border-radius: 6px;
+	overflow: hidden;
+}
+.formatter-tabs button {
+	border: 0;
+	border-radius: 0;
+	padding: 6px 10px;
+	background: transparent;
+	color: var(--main-color);
+}
+.formatter-tabs button[aria-selected="true"] {
+	background: var(--button-background);
+	color: var(--button-color);
+}
+.formatter-swatches {
+	display: grid;
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	gap: 6px;
+}
+.formatter-swatches.extended {
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 4px;
+	margin-top: 8px;
+}
+.formatter-swatch {
+	aspect-ratio: 1;
+	min-height: 26px;
+	padding: 0;
+	border: 1px solid rgba(127, 127, 127, 0.5);
+	border-radius: 6px;
+}
+.formatter-swatches.extended .formatter-swatch {
+	min-height: 20px;
+	border-radius: 4px;
+}
+.formatter-swatch:hover {
+	outline: 2px solid var(--main-color);
+	outline-offset: 1px;
+}
+.formatter-more {
+	margin-top: 8px;
+	padding: 4px 0;
+	border: 0;
+	background: transparent;
+	color: var(--gray);
+	text-decoration: underline;
+	font-size: 0.85em;
+}
+.formatter-more:hover {
+	background: transparent;
+	color: var(--main-color);
+}
+@media (pointer: coarse) {
+	#composer-format, .formatter-style {
+		width: 44px;
+		height: 44px;
+	}
+	.formatter-swatch {
+		min-height: 36px;
+	}
+}
+
+/* Our nick (and user modes) in front of the input, WeeChat style. */
+#composer-nick {
+	flex: 0 1 auto;
+	align-self: center;
+	max-width: 35%;
+	margin-left: 6px;
+	padding: 6px 8px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--main-color);
+	font-family: inherit;
+	font-size: 0.9em;
+	font-weight: 600;
+}
+#composer-nick:hover {
+	background: var(--buffer-button-background-hover);
+}
+#composer-nick .composer-prefix {
+	color: var(--green);
+}
+#composer-nick .composer-modes {
+	font-weight: 400;
+	color: var(--gray);
+}
+html[data-no-composer-nick] #composer-nick,
+html[data-no-composer-modes] #composer-nick .composer-modes {
+	display: none;
+}
+@media (max-width: 640px) {
+	#composer-nick {
+		max-width: 30%;
+	}
+	#composer-nick .composer-modes {
+		display: none;
+	}
+}
+
+/* "N msgs": the message will be split into N IRC lines on send. */
+.composer-split {
+	flex: 0 0 auto;
+	align-self: center;
+	margin-left: 6px;
+	padding: 2px 6px;
+	border-radius: 999px;
+	font-size: 0.75em;
+	white-space: nowrap;
+	color: var(--main-background);
+	background: var(--gray);
+}
+
+html[data-no-unread-counts] #buffer-list li:not(.unread-highlight) .unread-badge {
+	display: none;
+}
+.settings-hint {
+	margin-top: 4px;
+	font-size: 0.85em;
+	color: var(--gray);
+}
+
+/* Nick suggestions above the composer. */
+.composer-suggest {
+	position: absolute;
+	left: 8px;
+	bottom: calc(100% + 6px);
+	z-index: 31;
+	min-width: 180px;
+	max-width: calc(100% - 16px);
+	margin: 0;
+	padding: 4px;
+	list-style: none;
+	color: var(--main-color);
+	background: var(--main-background);
+	border: 1px solid var(--sidebar-background);
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.composer-suggest li {
+	padding: 6px 10px;
+	border-radius: 6px;
+	cursor: pointer;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.composer-suggest li.selected, .composer-suggest li:hover {
+	color: var(--button-color);
+	background: var(--button-background);
+}
+@media (pointer: coarse) {
+	.composer-suggest li {
+		padding: 11px 12px;
+	}
+}
+.settings-short {
+	max-width: 10em;
+}
+
+html:not([data-density="extended"]) #buffer .timestamp-range-end {
+	display: none;
+}
+
+/* Input history popup (long press on the empty input on touch screens). */
+.composer-history {
+	right: 8px;
+	max-height: 50vh;
+	overflow-y: auto;
+}
+.composer-history li {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.composer-history li.empty {
+	color: var(--gray);
+	cursor: default;
+}
+.composer-history li.empty:hover {
+	color: var(--gray);
+	background: none;
+}
+
+/* WeeChat-style join/part/quit details. */
+#buffer .userhost, #buffer .event-reason {
+	color: var(--gray);
+	opacity: 0.85;
+}
+#buffer .prefix-join {
+	color: var(--green);
+}
+#buffer .prefix-leave {
+	color: var(--red);
+}
+
+/* Inline media previews (components/previews.js). */
+#buffer .previews {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 6px 0 4px;
+	white-space: normal;
+}
+#buffer .preview-image {
+	display: block;
+	line-height: 0;
+	border-radius: 8px;
+	overflow: hidden;
+	border: 1px solid var(--sidebar-background);
+}
+#buffer .preview-image img {
+	display: block;
+	max-width: min(360px, 100%);
+	max-height: 240px;
+	object-fit: contain;
+}
+#buffer .preview-video {
+	max-width: min(420px, 100%);
+	max-height: 260px;
+	border-radius: 8px;
+}
+#buffer .preview-audio {
+	width: min(320px, 100%);
+}
+
+/* "Send as N messages / upload as a file?" prompt above the composer. */
+.composer-prompt {
+	position: absolute;
+	left: 8px;
+	right: 8px;
+	bottom: calc(100% + 6px);
+	z-index: 32;
+	padding: 12px;
+	color: var(--main-color);
+	background: var(--main-background);
+	border: 1px solid var(--sidebar-background);
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.composer-prompt-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 10px;
+}
+.composer-prompt-actions button {
+	min-height: 36px;
+	padding: 0 12px;
+	border-radius: 8px;
+}
+.composer-prompt-actions button.secondary {
+	color: var(--main-color);
+	background: transparent;
+	border: 1px solid var(--sidebar-background);
+}
+.composer-prompt ~ .composer-preview {
+	display: none;
+}
+
+/* Per-buffer notification select in the header, and muted buffers. */
+#buffer-header .notify-select {
+	align-self: center;
+	max-width: 11em;
+	padding: 5px 6px;
+	border-radius: 6px;
+	border: 1px solid var(--sidebar-background);
+	color: var(--main-color);
+	background: var(--main-background);
+	font: inherit;
+	font-size: 0.85em;
+}
+#buffer-list li.muted:not(.active) a {
+	opacity: 0.45;
+}
+#buffer-list li.muted:not(.unread-highlight) .unread-badge {
+	display: none;
+}
+@media (max-width: 640px) {
+	#buffer-header .notify-select {
+		max-width: 7em;
+	}
+}
+
+/* "rui is typing…" just above the composer. */
+.composer-typing {
+	position: absolute;
+	left: 14px;
+	bottom: 100%;
+	z-index: 5;
+	padding: 2px 8px;
+	border-radius: 6px 6px 0 0;
+	font-size: 0.8em;
+	color: var(--gray);
+	background: var(--main-background);
+	pointer-events: none;
+}
+
+/* Compact layout with timestamps on the right (IRCCloud style, default).
+ * On wide screens: nick | message | time, wrapped lines stay under the
+ * message. On phones the first line is "nick | message ... time" and
+ * wrapped lines use the full width, starting under the nick. */
+html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline:has(> .prefix) {
+	grid-template-columns: var(--prefix-width, 12ch) minmax(0, 1fr) max-content;
+}
+html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .timestamp {
+	grid-column: 3;
+	grid-row: 1;
+	font-size: 0.85em;
+	padding-top: 0.1em;
+}
+html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .prefix {
+	grid-column: 1;
+	grid-row: 1;
+}
+html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .body {
+	grid-column: 2;
+	grid-row: 1;
+}
+@media (max-width: 640px) {
+	/* white-space: normal on the line so the space between the floated
+	 * time and the nick collapses at the line start; the message keeps
+	 * pre-wrap. */
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline:has(> .prefix) {
+		display: block;
+		white-space: normal;
+		/* A one-space inset for the nick and every wrapped line alike. */
+		padding-left: 1ch;
+	}
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .body {
+		white-space: pre-wrap;
+	}
+	/* The floated time must not be taller than the first line, or it
+	 * shortens the second line too: no padding, and a negative bottom
+	 * margin so its box ends inside line one. */
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .timestamp {
+		float: right;
+		margin-left: 0.75em;
+		margin-bottom: -0.5em;
+		padding-top: 0;
+		line-height: inherit;
+	}
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .prefix {
+		display: inline;
+		padding-right: 0.4em;
+		margin-right: 0.4em;
+		border-right: 1px solid var(--sidebar-background);
+	}
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .body {
+		display: inline;
+		padding-left: 0;
+		border-left: 0;
+	}
+}
+
+/* Phones: keep the header controls compact so the title keeps room. */
+@media (max-width: 640px) {
+	#buffer-header {
+		min-width: 0;
+	}
+	#buffer-header .title {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	#buffer-header .actions {
+		gap: 4px;
+	}
+	#buffer-header .actions button {
+		padding: 4px 7px;
+		font-size: 0.8rem;
+	}
+	#buffer-header .notify-select {
+		max-width: 5.5em;
+		padding: 4px 2px;
+		font-size: 0.8rem;
+	}
+}
+
+/* Header "⋮" menu (components/buffer-header.js HeaderActions). */
+#buffer-header .header-menu-button {
+	display: none;
+}
+@media (max-width: 640px) {
+	#buffer-header {
+		position: relative;
+	}
+	#buffer-header .header-menu-button {
+		display: block;
+		grid-row: 1 / 3;
+		grid-column: 2;
+		align-self: center;
+		width: 36px;
+		height: 36px;
+		margin-right: 4px;
+		padding: 0;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: var(--main-color);
+		font-size: 22px;
+		line-height: 1;
+	}
+	#buffer-header .header-menu-button[aria-expanded="true"],
+	#buffer-header .header-menu-button:hover {
+		background: var(--buffer-button-background-hover);
+	}
+	#buffer-header .actions {
+		display: none;
+	}
+	#buffer-header .actions.open {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 6px;
+		position: absolute;
+		top: calc(100% + 4px);
+		right: 8px;
+		z-index: 40;
+		min-width: 190px;
+		padding: 8px;
+		background: var(--main-background);
+		border: 1px solid var(--sidebar-background);
+		border-radius: 10px;
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+	}
+	#buffer-header .actions.open > * {
+		max-width: none;
+		width: 100%;
+		min-height: 40px;
+		text-align: left;
+		font-size: 0.95rem;
+	}
+}
+
+/* No topic/description: centre the title vertically instead of leaving
+ * room for a second line. */
+html:root #buffer-header:not(:has(.description)) .title {
+	grid-row: 1 / 3;
+	align-self: center;
+	padding-top: 0;
+	padding-bottom: 0;
+}
+
+/* IRCCloud-style wording is rendered alongside WeeChat's (buffer.js) and
+ * only shown on phones with right-side timestamps, below. */
+#buffer .ev-arrow, #buffer .ev-short {
+	display: none;
+}
+
+/* Phones, compact layout, times on the right: IRCCloud-like lines. */
+@media (max-width: 640px) {
+	/* "nick message": no nick column separator. */
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline > .prefix {
+		border-right: 0;
+		padding-right: 0;
+		margin-right: 0.5ch;
+	}
+	/* Long words (URLs, hosts) break to fill the line. Extended layout
+	 * (IRCCloud style) and compact with right-side times alike. */
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .logline > .body {
+		overflow-wrap: anywhere;
+	}
+	/* user@host breaks anywhere to fill the line, like IRCCloud. */
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .userhost {
+		word-break: break-all;
+	}
+	/* Events: "→ nick joined (user@host)", "← nick quit (user@host) reason",
+	 * greyed, wrapped lines hanging under the nick. */
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline.event > .prefix,
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .ev-long,
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .ev-paren {
+		display: none;
+	}
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .ev-arrow,
+	html:is([data-density="extended"], [data-timestamps="right"]) #buffer .ev-short {
+		display: inline;
+	}
+	html[data-density="extended"] #buffer .logline.event > .body {
+		color: var(--gray);
+	}
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline.event {
+		padding-left: calc(1ch + 2ch);
+		text-indent: -2ch;
+		color: var(--gray);
+	}
+	html[data-timestamps="right"]:not([data-density="extended"]) #buffer .logline.event .timestamp {
+		text-indent: 0;
+	}
+}
+
+html[data-no-mode-symbols] #buffer .nick-with-mode .membership {
+	display: none;
+}
+
+/* Settings (components/settings-form.js), IRCCloud-style rows. */
+.settings-form .settings-section {
+	margin: 18px 0 4px;
+	font-size: 0.8rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--gray);
+}
+.settings-form .settings-section:first-child {
+	margin-top: 0;
+}
+.settings-form .setting-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-height: 44px;
+	padding: 8px 0;
+	border-bottom: 1px solid color-mix(in srgb, var(--main-color) 10%, transparent);
+	font-weight: 400;
+}
+.settings-form .setting-row.sub {
+	padding-left: 18px;
+}
+.settings-form .setting-row.disabled {
+	opacity: 0.5;
+}
+.settings-form .setting-row-stacked {
+	flex-wrap: wrap;
+}
+.settings-form .setting-row-stacked input[type="text"] {
+	flex: 1 1 100%;
+}
+.settings-form .setting-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+.settings-form .setting-label {
+	color: var(--main-color);
+}
+.settings-form .setting-hint {
+	font-size: 0.82em;
+	color: var(--gray);
+}
+.settings-form .setting-row select {
+	flex: 0 0 auto;
+	max-width: 55%;
+	margin: 0;
+}
+.settings-form .font-size-setting {
+	flex: 0 1 260px;
+}
+.settings-form .settings-short {
+	max-width: 12em;
+}
+.settings-form .settings-buttons {
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	margin-top: 18px;
+}
+/* Switches: a checkbox drawn as a toggle. */
+.settings-form input.switch {
+	appearance: none;
+	flex: 0 0 auto;
+	position: relative;
+	width: 40px;
+	height: 22px;
+	margin: 0;
+	border-radius: 11px;
+	background: color-mix(in srgb, var(--main-color) 25%, transparent);
+	cursor: pointer;
+	transition: background 0.15s;
+}
+.settings-form input.switch::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #ffffff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+	transition: transform 0.15s;
+}
+.settings-form input.switch:checked {
+	background: var(--button-background);
+}
+.settings-form input.switch:checked::after {
+	transform: translateX(18px);
+}
+.settings-form input.switch:focus-visible {
+	outline: 2px solid var(--button-background);
+	outline-offset: 2px;
+}
+.settings-form input.switch:disabled {
+	cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+	.settings-form input.switch, .settings-form input.switch::after {
+		transition: none;
+	}
+}
+
+/* Phones: dialogs take the whole screen, like a settings page. */
+@media (max-width: 640px) {
+	.dialog .dialog-body {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		max-height: none;
+		margin: 0;
+		border-radius: 0;
+		overflow-y: auto;
+	}
+}
+
+/* Real names after the nick (extended layout, "Show real names"). */
+#buffer .realname {
+	display: none;
+}
+html[data-density="extended"][data-realnames] #buffer .realname {
+	display: inline;
+	margin-left: 0.5em;
+	font-weight: 400;
+	font-size: 0.85em;
+	color: var(--gray);
+}
+
+/* Membership mode changes: "(+o)" in the membership colour. */
+#buffer .mode-letter {
+	font-weight: 600;
+}
+
+/* Folded event groups, IRCCloud style: ⊞/⊟ toggle, a shaded band while
+ * expanded, and "›" before each expanded event. */
+/* "[+]" / "[-]" in monospace, like IRCCloud. */
+#buffer .foldgroup-toggle {
+	display: inline;
+	width: auto;
+	font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+	white-space: nowrap;
+	opacity: 0.75;
+}
+#buffer .foldgroup.expanded {
+	margin: 2px -16px;
+	padding: 2px 16px;
+	background: color-mix(in srgb, var(--main-color) 6%, transparent);
+	border-radius: 6px;
+}
+#buffer .foldgroup.expanded > .logline:not(.foldgroup-summary) > .body::before {
+	content: "› ";
+	color: var(--gray);
+}
+
+/* Member list grouped by rank (components/member-list.js), with headers
+ * in the rank colour. Both versions are rendered; CSS shows one. */
+#member-list .member-list-grouped {
+	display: block;
+}
+#member-list .member-list-flat,
+html[data-flat-members] #member-list .member-list-grouped {
+	display: none;
+}
+html[data-flat-members] #member-list .member-list-flat {
+	display: block;
+}
+#member-list .member-list-grouped,
+#member-list .member-list-grouped ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+#member-list .member-list-grouped ul {
+	overflow: visible;
+}
+/* Header strips in IRCCloud's member-group colours (IRCCloud Android
+ * res/values/colors.xml + themes, Apache-2.0): a muted strip with tinted
+ * text, one set for light themes and one for dark ones. */
+#member-list .member-group { --strip: #D9E7FF; --strip-text: #666666; }
+#member-list .member-group[data-rank="owner"] { --strip: #FFFFD1; --strip-text: #E7AA00; }
+#member-list .member-group[data-rank="admin"] { --strip: #EDCCFF; --strip-text: #6500A5; }
+#member-list .member-group[data-rank="operator"] { --strip: #FEF2F2; --strip-text: #BA1719; }
+#member-list .member-group[data-rank="halfop"] { --strip: #FFFAF2; --strip-text: #B55900; }
+#member-list .member-group[data-rank="voice"] { --strip: #F4FFED; --strip-text: #25B100; }
+
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group { --strip: #2b3854; --strip-text: #88b2dd; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="owner"] { --strip: #6b5814; --strip-text: #ffebb4; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="admin"] { --strip: #553384; --strip-text: #c872ff; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="operator"] { --strip: #843e3e; --strip-text: #f4a9aa; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="halfop"] { --strip: #684f27; --strip-text: #ffbf82; }
+html:is([data-theme="dark"], [data-palette]) #member-list .member-group[data-rank="voice"] { --strip: #335700; --strip-text: #99ff7e; }
+@media (prefers-color-scheme: dark) {
+	html:not([data-theme]) #member-list .member-group { --strip: #2b3854; --strip-text: #88b2dd; }
+	html:not([data-theme]) #member-list .member-group[data-rank="owner"] { --strip: #6b5814; --strip-text: #ffebb4; }
+	html:not([data-theme]) #member-list .member-group[data-rank="admin"] { --strip: #553384; --strip-text: #c872ff; }
+	html:not([data-theme]) #member-list .member-group[data-rank="operator"] { --strip: #843e3e; --strip-text: #f4a9aa; }
+	html:not([data-theme]) #member-list .member-group[data-rank="halfop"] { --strip: #684f27; --strip-text: #ffbf82; }
+	html:not([data-theme]) #member-list .member-group[data-rank="voice"] { --strip: #335700; --strip-text: #99ff7e; }
+}
+
+#member-list .member-group-header {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 4px;
+	padding: 5px 12px;
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--strip-text);
+	background: var(--strip);
+}
+/* The group header already shows the symbol. */
+#member-list .member-group .membership {
+	display: none;
+}
+
+#buffer-list li.no-count:not(.unread-highlight) .unread-badge {
+	display: none;
+}
+/* A dot on "Display options" when this conversation has overrides. */
+#buffer-header .actions button.has-overrides::after {
+	content: " •";
+	color: var(--button-background);
+}
+.settings-form button.secondary {
+	color: var(--main-color);
+	background: transparent;
+	border: 1px solid var(--sidebar-background);
+}
+
+/* Public webchat connect form (config.connect) */
+#connect form.connect-public {
+	max-width: 460px;
+}
+.connect-public h3 {
+	margin: 22px 0 10px;
+	padding-bottom: 6px;
+	font-size: 1.05rem;
+	font-weight: 400;
+	opacity: 0.75;
+	border-bottom: 1px solid currentColor;
+	border-bottom-color: color-mix(in srgb, currentColor 25%, transparent);
+}
+.connect-public .connect-row {
+	display: grid;
+	grid-template-columns: 7.5em 1fr;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+.connect-public .connect-row input {
+	width: 100%;
+	box-sizing: border-box;
+	margin-top: 0 !important;
+}
+.connect-public > label {
+	display: block;
+	margin: 8px 0;
+}
+.connect-public .connect-agreement {
+	margin: 18px 0 !important;
+}
+.connect-public > button {
+	width: 100%;
+	margin-top: 8px;
+}
+@media (max-width: 480px) {
+	.connect-public .connect-row {
+		grid-template-columns: 1fr;
+		gap: 4px;
+	}
+}
+
+/* Network branding (config.branding) */
+.brand-logo img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+}
+.brand-logo.brand-sidebar {
+	padding: 10px 12px 6px;
+	display: flex;
+	justify-content: center;
+}
+.brand-logo.brand-sidebar img {
+	height: 48px;
+	width: auto;
+}
+.brand-logo.brand-connect {
+	display: flex;
+	justify-content: center;
+	margin-bottom: 16px;
+}
+.brand-logo.brand-connect img {
+	height: 96px;
+	width: auto;
+}
+html[data-brand-accent] #connect form.connect-public > button {
+	background: var(--brand-accent);
+	border-color: var(--brand-accent);
+	color: #fff;
+}
+
+/* Sidebar radio (config.radio) */
+.radio {
+	margin: 4px 10px 8px;
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: color-mix(in srgb, currentColor 8%, transparent);
+	font-size: 0.85rem;
+}
+.radio-info {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.radio-title {
+	opacity: 0.75;
+}
+select.radio-station {
+	max-width: 100%;
+	font: inherit;
+	font-weight: 600;
+	color: inherit;
+	background: transparent;
+	border: none;
+	padding: 0;
+}
+select.radio-station option {
+	color: initial;
+}
+.radio-controls {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 6px;
+	flex-wrap: wrap;
+}
+.radio-controls input[type="range"] {
+	flex: 1;
+	min-width: 60px;
+	accent-color: var(--brand-accent, var(--cloud-accent, currentColor));
+}
+.radio-play {
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border-radius: 50%;
+	border: none;
+	cursor: pointer;
+	color: inherit;
+	background: color-mix(in srgb, currentColor 15%, transparent);
+}
+.radio-channel {
+	color: inherit;
+	opacity: 0.8;
+}

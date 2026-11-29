@@ -1,0 +1,18 @@
+import { html } from "../lib/index.js";
+import * as irc from "../lib/irc.js";
+
+export default function Membership(props) {
+	if (!this.props.value) {
+		return null;
+	}
+
+	// XXX: If we were feeling creative we could generate unique colors for
+	// each item in ISUPPORT CHANMODES. But I am not feeling creative.
+	const highest = this.props.value[0];
+	const name = irc.STD_MEMBERSHIP_NAMES[highest] || "";
+	return html`
+		<span class="membership ${name}" title=${this.props.value}>
+			${highest}
+		</span>
+	`;
+}

@@ -1,0 +1,39 @@
+{
+  "name": "ptirc-webchat",
+  "type": "module",
+  "dependencies": {
+    "htm": "^3.0.4",
+    "linkifyjs": "^4.1.3",
+    "preact": "^10.17.1"
+  },
+  "devDependencies": {
+    "@eslint/css": "^1.0.0",
+    "@eslint/js": "^10.0.0",
+    "@parcel/packager-raw-url": "^2.0.0",
+    "@parcel/transformer-webmanifest": "^2.0.0",
+    "@stylistic/eslint-plugin": "^5.1.0",
+    "eslint": "^10.0.0",
+    "globals": "^17.0.0",
+    "mime": "^4.1.0",
+    "parcel": "^2.0.0",
+    "split": "^1.0.1",
+    "ws": "^8.3.0"
+  },
+  "scripts": {
+    "start": "node ./dev-server.js",
+    "build": "parcel build",
+    "lint": "eslint",
+    "clean": "rm -rf dist"
+  },
+  "private": true,
+  "targets": {
+    "default": {
+      "source": "index.html",
+      "context": "browser",
+      "publicUrl": "."
+    }
+  },
+  "engines": {
+    "node": ">=14.13.0"
+  }
+}
