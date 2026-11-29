@@ -2521,3 +2521,17 @@ select.radio-station option {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.radio-play, .radio-mute {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+}
+.radio-play svg {
+	width: 14px;
+	height: 14px;
+}
+.radio-mute svg {
+	width: 18px;
+	height: 18px;
+}

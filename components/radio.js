@@ -18,6 +18,16 @@ import { html, Component, createRef } from "../lib/index.js";
 // or a plain-text URL. Polled every 15 s while the sidebar is shown.
 
 const POLL_MS = 15000;
+
+// Icons take currentColor, so they follow the theme.
+const svg = (body) => html`
+	<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>
+`;
+const playIcon = svg(html`<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>`);
+const stopIcon = svg(html`<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/>`);
+const speakerBody = html`<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>`;
+const volumeIcon = svg(html`${speakerBody}<path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/>`);
+const mutedIcon = svg(html`${speakerBody}<path d="M16 9.5l5 5M21 9.5l-5 5"/>`);
 const VOLUME_KEY = "ptirc_radio_volume";
 const STATION_KEY = "ptirc_radio_station";
 
@@ -213,10 +223,10 @@ export default class Radio extends Component {
 				</div>
 				<div class="radio-controls">
 					<button type="button" class="radio-play" onClick=${this.togglePlay} aria-label=${this.state.playing ? "Stop" : "Play"}>
-						${this.state.playing ? "■" : "▶"}
+						${this.state.playing ? stopIcon : playIcon}
 					</button>
 					<button type="button" class="radio-mute" onClick=${this.toggleMute} aria-label=${this.state.muted ? "Unmute" : "Mute"} title=${this.state.muted ? "Unmute" : "Mute"}>
-						${this.state.muted || this.state.volume === 0 ? "🔇" : "🔊"}
+						${this.state.muted || this.state.volume === 0 ? mutedIcon : volumeIcon}
 					</button>
 					<input type="range" min="0" max="1" step="0.05" value=${this.state.volume} onInput=${this.handleVolume} aria-label="Volume"/>
 					${channels}
