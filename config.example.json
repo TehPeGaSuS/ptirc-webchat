@@ -40,6 +40,7 @@
 			}
 		]
 	},
+	"_themes": "settings.theme: auto, light, dark, cloud, cloud-ash, cloud-dusk, cloud-emerald, cloud-orchid, cloud-rust, cloud-sand, cloud-tropic",
 	"settings": {
 		"theme": "auto"
 	}
