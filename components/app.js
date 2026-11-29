@@ -2885,7 +2885,9 @@ export default class App extends Component {
 				id="buffer-list"
 				class=${this.state.openPanels.bufferList ? "expand" : ""}
 			>
-				<${Logo} branding=${this.config.branding} className="brand-sidebar"/>
+				<${BufferList}
+					header=${html`
+						${this.config.branding && this.config.branding.sidebarLogo ? html`<${Logo} branding=${this.config.branding} className="brand-sidebar"/>` : null}
 				${this.config.radio && Array.isArray(this.config.radio.stations) ? html`
 					<${Radio}
 						config=${this.config.radio}
@@ -2897,7 +2899,7 @@ export default class App extends Component {
 						}}
 					/>
 				` : null}
-				<${BufferList}
+					`}
 					buffers=${this.state.buffers}
 					servers=${this.state.servers}
 					bouncerNetworks=${this.state.bouncerNetworks}

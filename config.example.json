@@ -1,17 +1,17 @@
 {
+	"_readme": "Copy to config.json next to index.html; no rebuild needed. Keys starting with _ are comments and ignored. Full reference: doc/config-file.md",
+
+	"_server": "url: wss://host[:port]/ (port defaults to 443) or a path like /socket behind a proxy. nick: '?' = random digit, '*' = random string. autojoin: string or list. auth: optional | mandatory | disabled | external | oauth2. autoconnect: skip the connect form. ping: seconds between PINGs, 0 = off.",
 	"server": {
 		"url": "wss://irc.ptirc.org/",
 		"nick": "PTirc-????",
-		"autojoin": "#Portugal"
+		"autojoin": ["#Portugal"],
+		"auth": "optional",
+		"autoconnect": false,
+		"ping": 0
 	},
-	"branding": {
-		"name": "PTirc Webchat",
-		"logo": "img/ptirc-logo.svg",
-		"favicon": "img/ptirc-logo.svg",
-		"accent": "#4e54f6",
-		"url": "https://ptirc.org",
-		"source": "https://github.com/TehPeGaSuS/ptirc-webchat"
-	},
+
+	"_connect": "TheLounge-style guest form. Remove the whole block for the classic gamja form. agreement: privacy and/or terms URLs; when set the checkbox must be ticked to connect.",
 	"connect": {
 		"title": "Connect to PTirc",
 		"agreement": {
@@ -19,29 +19,73 @@
 			"terms": "https://ptirc.org/terms"
 		}
 	},
+
+	"_branding": "All optional. logoDark: used when the system is in dark mode. accent: Connect button, radio, Cloud theme accent. sidebarLogo: also show the logo above the radio in the sidebar (default: connect page only). url: logo link. source: AGPL source link in Help.",
+	"branding": {
+		"name": "PTirc Webchat",
+		"logo": "img/ptirc-logo.svg",
+		"logoDark": "img/ptirc-logo.svg",
+		"sidebarLogo": false,
+		"favicon": "img/ptirc-logo.svg",
+		"accent": "#4e54f6",
+		"url": "https://ptirc.org",
+		"source": "https://github.com/TehPeGaSuS/ptirc-webchat"
+	},
+
+	"_upload": "Used when the server has no soju FILEHOST. The host must answer with the file URL as plain text (or a Location header) and allow CORS from the webchat's origin.",
 	"upload": {
-		"url": "https://filehost.0bin.xyz/",
+		"url": "https://filehost.example.org/",
 		"field": "file",
 		"maxSizeMB": 10,
-		"blockedExtensions": [
-			"svg"
-		]
+		"blockedExtensions": ["svg"]
 	},
+
+	"_radio": "Sidebar player. nowPlaying (optional, polled every 15 s): AzuraCast /api/nowplaying/<station>, Icecast status-json.xsl, JSON with title(+artist), or plain text; needs CORS. channels (optional): clickable channel links under the player.",
 	"radio": {
 		"volume": 0.5,
 		"stations": [
 			{
 				"name": "OneFM",
-				"source": "https://radio.example.org/live.mp3",
-				"nowPlaying": "https://radio.example.org/status-json.xsl",
-				"channels": [
-					"#Radio"
-				]
+				"source": "https://radio.example.org/listen/onefm/radio.mp3",
+				"nowPlaying": "https://radio.example.org/api/nowplaying/onefm",
+				"channels": ["#Radio"]
 			}
 		]
 	},
-	"_themes": "settings.theme: auto, light, dark, cloud, cloud-ash, cloud-dusk, cloud-emerald, cloud-orchid, cloud-rust, cloud-sand, cloud-tropic",
+
+	"_settings": "Network defaults for the Settings dialog; users' own changes win. theme: auto | light | dark | cloud | cloud-ash | cloud-dusk | cloud-emerald | cloud-orchid | cloud-rust | cloud-sand | cloud-tropic. density: compact (WeeChat columns) | extended (IRCCloud avatars). timestamps: right | left. bufferEvents: fold | expand | hide. fontSize: 10-22. highlightWords: space separated. nickIgnoreChars: characters ignored when matching nicks.",
 	"settings": {
-		"theme": "auto"
+		"theme": "auto",
+		"density": "compact",
+		"fontSize": 14,
+		"monospace": true,
+		"timestamps": "right",
+		"clock24": true,
+		"secondsInTimestamps": true,
+		"groupMembers": true,
+		"showRealnames": false,
+		"modeSymbols": true,
+		"nickColors": true,
+		"mentionColors": true,
+		"composerNick": true,
+		"composerModes": true,
+		"bufferEvents": "fold",
+		"shareTyping": true,
+		"previews": true,
+		"previewUploads": true,
+		"previewThirdParty": false,
+		"formatMessages": true,
+		"formatColors": true,
+		"formatCode": true,
+		"formatQuotes": true,
+		"confirmLongMessages": true,
+		"suggestAsYouType": true,
+		"suggestAt": true,
+		"nickIgnoreChars": "[\\]^_-{|}`",
+		"sendUnknownCommands": false,
+		"highlightWords": "",
+		"notifyAll": false,
+		"unreadCounts": true,
+		"muteAll": false
 	}
 }

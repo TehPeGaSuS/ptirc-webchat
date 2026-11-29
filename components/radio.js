@@ -70,7 +70,8 @@ export default class Radio extends Component {
 		if (isNaN(volume)) {
 			volume = typeof props.config.volume === "number" ? props.config.volume : 0.5;
 		}
-		this.state = { index, playing: false, volume, title: null, error: false };
+		this.state = { index, playing: false, volume, muted: false, title: null, error: false };
+		this.toggleMute = this.toggleMute.bind(this);
 		this.togglePlay = this.togglePlay.bind(this);
 		this.handleVolume = this.handleVolume.bind(this);
 		this.handleStation = this.handleStation.bind(this);
@@ -143,6 +144,14 @@ export default class Radio extends Component {
 		}
 	}
 
+	toggleMute() {
+		let muted = !this.state.muted;
+		if (this.audio.current) {
+			this.audio.current.muted = muted;
+		}
+		this.setState({ muted });
+	}
+
 	handleVolume(event) {
 		let volume = parseFloat(event.target.value);
 		if (this.audio.current) {
@@ -200,11 +209,14 @@ export default class Radio extends Component {
 			<div class="radio ${this.state.playing ? "playing" : ""}">
 				<div class="radio-info" title=${title || station.name}>
 					${name}
-					${title ? html`<span class="radio-title">${" — "}${title}</span>` : null}
+					${title ? html`<div class="radio-title">${title}</div>` : null}
 				</div>
 				<div class="radio-controls">
 					<button type="button" class="radio-play" onClick=${this.togglePlay} aria-label=${this.state.playing ? "Stop" : "Play"}>
 						${this.state.playing ? "■" : "▶"}
+					</button>
+					<button type="button" class="radio-mute" onClick=${this.toggleMute} aria-label=${this.state.muted ? "Unmute" : "Mute"} title=${this.state.muted ? "Unmute" : "Mute"}>
+						${this.state.muted || this.state.volume === 0 ? "🔇" : "🔊"}
 					</button>
 					<input type="range" min="0" max="1" step="0.05" value=${this.state.volume} onInput=${this.handleVolume} aria-label="Volume"/>
 					${channels}

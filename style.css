@@ -2487,3 +2487,37 @@ select.radio-station option {
 	color: inherit;
 	opacity: 0.8;
 }
+#buffer-list > .buffer-list-inner {
+	flex: 1 1 0;
+	min-width: 0;
+	overflow: hidden;
+}
+.radio {
+	min-width: 0;
+	box-sizing: border-box;
+}
+.radio-controls input[type="range"] {
+	width: 0;
+}
+.radio-mute {
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: none;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+	opacity: 0.8;
+}
+.radio.playing .radio-play {
+	background: var(--brand-accent, var(--cloud-accent, currentColor));
+	color: #fff;
+}
+.radio-info > .radio-station {
+	display: block;
+}
+.radio-title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

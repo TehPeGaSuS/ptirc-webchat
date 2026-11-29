@@ -96,7 +96,8 @@ The server URL is always `server.url`, never shown.
 
 All optional. `name` sets the page title; `logo` shows on the connect page and
 at the top of the sidebar (`logoDark` when the system is in dark mode, `url`
-makes it a link); `accent` colours the Connect button, radio slider and the
+makes it a link; set `sidebarLogo: true` to also show it above the radio in
+the sidebar); `accent` colours the Connect button, radio slider and the
 Cloud theme accent; `source` is the AGPL source link in Help.
 
 ## Default settings

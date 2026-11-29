@@ -181,6 +181,7 @@ export default function BufferList(props) {
 
 	return html`
 		<div class="buffer-list-inner">
+			${props.header}
 			<ul role="tablist" aria-label="Buffer list" class="network-list">
 				${items}
 			</ul>
