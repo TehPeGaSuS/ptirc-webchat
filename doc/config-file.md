@@ -29,6 +29,9 @@ The `server` object configures the IRC server.
   to `mandatory` to require a password, `optional` to accept one but not
   require it, `disabled` to never ask for a password, `external` to use SASL
   EXTERNAL, `oauth2` to use SASL OAUTHBEARER. Defaults to `optional`.
+- `username` (string): fixed ident sent in `USER` (e.g. `webchat`, so bans
+  can use `*!webchat@host`). Defaults to the nickname.
+- `realname` (string): fixed real name. Defaults to the nickname.
 - `nick` (string): default nickname. If it contains a `*` character, it will be
   replaced with a random string.
 - `autoconnect` (boolean): don't display the login UI, immediately connect to
@@ -150,11 +153,22 @@ as single_php_filehost:
 	"url": "https://filehost.example.org/",
 	"field": "file",
 	"maxSizeMB": 10,
-	"blockedExtensions": ["svg"]
+	"blockedExtensions": ["svg"],
+	"reuseHours": 24
 }
 ```
+
+`reuseHours` (default 24, `0` = off): uploading a file this browser already
+uploaded within that time reuses the earlier link instead of uploading a
+duplicate (matched by SHA-256, remembered in localStorage).
 
 The response must be the file URL as plain text (or a `Location` header). The
 host must send `Access-Control-Allow-Origin` for the webchat's origin. Links on
 that host count as uploads for previews ("Embed uploaded files"), not as
 third-party media. A server offering soju FILEHOST takes precedence.
+
+## Emoji picker
+
+On devices with a mouse, the composer has an emoji button (emoji-picker-element,
+Apache-2.0). Its code and emoji data are self-hosted (`emoji-data.json`, copied
+by `npm run build` into `dist/`) and only downloaded the first time it opens.

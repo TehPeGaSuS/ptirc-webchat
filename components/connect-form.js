@@ -14,6 +14,7 @@ export default class ConnectForm extends Component {
 		realname: "",
 		autojoin: true,
 		channels: "",
+		account: "",
 		authMode: "none",
 		agreed: false,
 	};
@@ -100,10 +101,12 @@ export default class ConnectForm extends Component {
 			pass: "",
 			nick: this.state.nick,
 			autoconnect: false,
-			username: sasl ? this.state.username : "",
-			realname: "",
+			// The ident comes from config (server.username), never from the
+			// SASL account name.
+			username: this.state.username,
+			realname: this.state.realname,
 			saslPlain: sasl ? {
-				username: this.state.username || this.state.nick,
+				username: this.state.account || this.state.nick,
 				password: this.state.password,
 			} : null,
 			autojoin,
@@ -126,7 +129,7 @@ export default class ConnectForm extends Component {
 			saslFields = html`
 				<div class="connect-row">
 					<span>Username</span>
-					<input type="username" name="username" value=${this.state.username} disabled=${disabled} placeholder=${this.state.nick} autocomplete="username"/>
+					<input type="username" name="account" value=${this.state.account} disabled=${disabled} placeholder=${this.state.nick} autocomplete="username"/>
 				</div>
 				<div class="connect-row">
 					<span>Password</span>

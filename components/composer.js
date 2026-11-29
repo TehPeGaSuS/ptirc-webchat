@@ -1,5 +1,8 @@
 import { html, Component, createRef } from "../lib/index.js";
 import Formatter, { FORMAT, FORMAT_CODES_RE } from "./formatter.js";
+import { EmojiButton, EmojiPicker, hasFinePointer } from "./emoji.js";
+
+const UPLOAD_CACHE_KEY = "ptirc_upload_cache";
 import formatMessage from "../lib/format.js";
 import splitMessage from "../lib/split.js";
 
@@ -45,6 +48,7 @@ export default class Composer extends Component {
 		uploading: false,
 		dragging: false,
 		formatterOpen: false,
+		emojiOpen: false,
 		// Nick suggestions: { items, index, start, end } or null.
 		suggest: null,
 		// Input history popup (long press on the empty input).
@@ -574,7 +578,48 @@ export default class Composer extends Component {
 		return new URL(url);
 	}
 
+	// Same file uploaded again within upload.reuseHours (default 24)?
+	// Reuse the earlier link instead of uploading a duplicate. Keyed by the
+	// file's SHA-256, kept in this browser's localStorage only.
 	async uploadFile(file, signal) {
+		let hours = this.props.upload && typeof this.props.upload.reuseHours === "number" ? this.props.upload.reuseHours : 24;
+		if (hours <= 0 || !window.crypto || !window.crypto.subtle) {
+			return this.uploadFileNow(file, signal);
+		}
+		let key;
+		try {
+			let digest = await window.crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+			key = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+		} catch {
+			return this.uploadFileNow(file, signal);
+		}
+		let maxAge = hours * 3600 * 1000;
+		let now = Date.now();
+		let cache;
+		try {
+			cache = JSON.parse(localStorage.getItem(UPLOAD_CACHE_KEY)) || {};
+		} catch {
+			cache = {};
+		}
+		for (let [k, entry] of Object.entries(cache)) {
+			if (!entry || now - entry.at > maxAge) {
+				delete cache[k];
+			}
+		}
+		if (cache[key]) {
+			return new URL(cache[key].url);
+		}
+		let url = await this.uploadFileNow(file, signal);
+		cache[key] = { url: url.toString(), at: now };
+		try {
+			localStorage.setItem(UPLOAD_CACHE_KEY, JSON.stringify(cache));
+		} catch {
+			// storage full or disabled: just don't remember it
+		}
+		return url;
+	}
+
+	async uploadFileNow(file, signal) {
 		let client = this.props.client;
 		if (!client.isupport.filehost()) {
 			return this.uploadExternal(file, signal);
@@ -801,11 +846,25 @@ export default class Composer extends Component {
 		this.setState({ text: this.textInput.current.value });
 	}
 
+	insertEmoji(unicode) {
+		let input = this.textInput.current;
+		if (!input) {
+			return;
+		}
+		let start = input.selectionStart ?? input.value.length;
+		let end = input.selectionEnd ?? start;
+		input.setRangeText(unicode, start, end, "end");
+		this.setState({ text: input.value });
+	}
+
 	// Clicking anywhere outside the composer closes the formatter. Clicks in
 	// the input keep it open, so text can be selected and then formatted.
 	handleDocumentClick(event) {
 		if (this.state.formatterOpen && !event.target.closest("#composer")) {
 			this.setState({ formatterOpen: false });
+		}
+		if (this.state.emojiOpen && !event.target.closest(".emoji-popup, #composer-emoji")) {
+			this.setState({ emojiOpen: false });
 		}
 		if (this.state.suggest && !event.target.closest(".composer-suggest")) {
 			this.setState({ suggest: null });
@@ -919,6 +978,28 @@ export default class Composer extends Component {
 				onClick=${() => this.setState((s) => ({ formatterOpen: !s.formatterOpen }))}
 			><span aria-hidden="true">A</span></button>
 		`;
+
+		let emojiButton = null;
+		let emojiPopup = null;
+		if (hasFinePointer() && !this.props.readOnly) {
+			emojiButton = html`
+				<${EmojiButton}
+					open=${this.state.emojiOpen}
+					onToggle=${() => this.setState((s) => ({ emojiOpen: !s.emojiOpen, formatterOpen: false }))}
+				/>
+			`;
+			if (this.state.emojiOpen) {
+				emojiPopup = html`
+					<${EmojiPicker}
+						onPick=${(unicode) => this.insertEmoji(unicode)}
+						onClose=${() => {
+							this.setState({ emojiOpen: false });
+							this.textInput.current?.focus();
+						}}
+					/>
+				`;
+			}
+		}
 
 		let formatter = null;
 		if (this.state.formatterOpen) {
@@ -1036,6 +1117,7 @@ export default class Composer extends Component {
 			>
 				${typingLine}
 				${formatter}
+				${emojiPopup}
 				${suggestions}
 				${historyPopup}
 				${longPrompt}
@@ -1063,6 +1145,7 @@ export default class Composer extends Component {
 				></textarea>
 				${splitInfo}
 				${uploadButton}
+				${emojiButton}
 				${formatButton}
 			</form>
 		`;

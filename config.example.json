@@ -5,6 +5,8 @@
 	"server": {
 		"url": "wss://irc.ptirc.org/",
 		"nick": "PTirc-????",
+		"username": "webchat",
+		"realname": "PTirc Webchat user",
 		"autojoin": ["#Portugal"],
 		"auth": "optional",
 		"autoconnect": false,
@@ -32,12 +34,13 @@
 		"source": "https://github.com/TehPeGaSuS/ptirc-webchat"
 	},
 
-	"_upload": "Used when the server has no soju FILEHOST. The host must answer with the file URL as plain text (or a Location header) and allow CORS from the webchat's origin.",
+	"_upload": "Used when the server has no soju FILEHOST. The host must answer with the file URL as plain text (or a Location header) and allow CORS from the webchat's origin. reuseHours: re-sending a file this browser already uploaded within that many hours reuses the earlier link (matched by SHA-256); 0 = off.",
 	"upload": {
 		"url": "https://filehost.example.org/",
 		"field": "file",
 		"maxSizeMB": 10,
-		"blockedExtensions": ["svg"]
+		"blockedExtensions": ["svg"],
+		"reuseHours": 24
 	},
 
 	"_radio": "Sidebar player. nowPlaying (optional, polled every 15 s): AzuraCast /api/nowplaying/<station>, Icecast status-json.xsl, JSON with title(+artist), or plain text; needs CORS. channels (optional): clickable channel links under the player.",

@@ -2555,3 +2555,50 @@ select.radio-station option {
 	50%, 65% { transform: translateX(var(--marquee-shift, 0)); }
 	100% { transform: translateX(0); }
 }
+
+/* Emoji picker (components/emoji.js), desktop only */
+#composer-emoji {
+	flex: 0 0 auto;
+	align-self: center;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	margin: 0 0 0 4px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--main-color);
+	cursor: pointer;
+}
+#composer-emoji:hover, #composer-emoji.active {
+	background: var(--buffer-button-background-hover);
+}
+.emoji-popup {
+	position: absolute;
+	right: 8px;
+	bottom: calc(100% + 6px);
+	z-index: 30;
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+	overflow: hidden;
+}
+.emoji-popup emoji-picker {
+	--background: var(--main-background);
+	--border-color: var(--sidebar-background);
+	--input-font-color: var(--main-color);
+	--input-border-color: var(--sidebar-background);
+	--input-placeholder-color: color-mix(in srgb, var(--main-color) 55%, transparent);
+	--category-font-color: var(--main-color);
+	--indicator-color: var(--brand-accent, var(--cloud-accent, #4e54f6));
+	--outline-color: var(--brand-accent, var(--cloud-accent, #4e54f6));
+	--button-hover-background: var(--buffer-button-background-hover, rgba(127, 127, 127, 0.2));
+	--button-active-background: var(--buffer-button-background-hover, rgba(127, 127, 127, 0.3));
+	--emoji-size: 1.5rem;
+	--num-columns: 9;
+	width: min(370px, calc(100vw - 32px));
+	height: 360px;
+	border-radius: 10px;
+}

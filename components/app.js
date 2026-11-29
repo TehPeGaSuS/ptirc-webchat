@@ -419,6 +419,13 @@ export default class App extends Component {
 		if (typeof config.server.nick === "string") {
 			connectParams.nick = config.server.nick;
 		}
+		// Fixed ident/realname (e.g. "webchat"), handy for *!webchat@host bans.
+		if (typeof config.server.username === "string") {
+			connectParams.username = config.server.username;
+		}
+		if (typeof config.server.realname === "string") {
+			connectParams.realname = config.server.realname;
+		}
 		if (typeof config.server.autoconnect === "boolean") {
 			connectParams.autoconnect = config.server.autoconnect;
 		}

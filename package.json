@@ -2,6 +2,8 @@
   "name": "ptirc-webchat",
   "type": "module",
   "dependencies": {
+    "emoji-picker-element": "^1.30.0",
+    "emoji-picker-element-data": "^1.9.0",
     "htm": "^3.0.4",
     "linkifyjs": "^4.1.3",
     "preact": "^10.17.1"
@@ -21,9 +23,10 @@
   },
   "scripts": {
     "start": "node ./dev-server.js",
-    "build": "parcel build",
+    "build": "parcel build && cp node_modules/emoji-picker-element-data/en/emojibase/data.json dist/emoji-data.json",
     "lint": "eslint",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "postinstall": "cp node_modules/emoji-picker-element-data/en/emojibase/data.json emoji-data.json"
   },
   "private": true,
   "targets": {
