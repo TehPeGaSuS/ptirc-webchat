@@ -167,6 +167,13 @@ host must send `Access-Control-Allow-Origin` for the webchat's origin. Links on
 that host count as uploads for previews ("Embed uploaded files"), not as
 third-party media. A server offering soju FILEHOST takes precedence.
 
+## Leave confirmation
+
+While connected, refreshing or closing the tab makes the browser ask "Leave
+site?" first, so the IRC connection isn't dropped by accident. The dialog text
+is the browser's own and can't be changed. Set `"confirmLeave": false` to turn
+it off.
+
 ## Emoji picker
 
 On devices with a mouse, the composer has an emoji button (emoji-picker-element,

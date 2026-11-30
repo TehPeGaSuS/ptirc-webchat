@@ -2,6 +2,9 @@
 	"_readme": "Copy to config.json next to index.html; no rebuild needed. Keys starting with _ are comments and ignored. Full reference: doc/config-file.md",
 
 	"_server": "url: wss://host[:port]/ (port defaults to 443) or a path like /socket behind a proxy. nick: '?' = random digit, '*' = random string. autojoin: string or list. auth: optional | mandatory | disabled | external | oauth2. autoconnect: skip the connect form. ping: seconds between PINGs, 0 = off.",
+	"_confirmLeave": "Ask 'Leave site?' before a refresh/close while connected. Default true.",
+	"confirmLeave": true,
+
 	"server": {
 		"url": "wss://irc.ptirc.org/",
 		"nick": "PTirc-????",

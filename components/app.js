@@ -362,6 +362,7 @@ export default class App extends Component {
 		this.handleSettingsDisconnect = this.handleSettingsDisconnect.bind(this);
 		this.handleSwitchSubmit = this.handleSwitchSubmit.bind(this);
 		this.handleWindowFocus = this.handleWindowFocus.bind(this);
+		this.handleBeforeUnload = this.handleBeforeUnload.bind(this);
 		this.handleWindowHashChange = this.handleWindowHashChange.bind(this);
 
 		// Effective settings = built-in defaults < config.json "settings"
@@ -2599,6 +2600,25 @@ export default class App extends Component {
 		setupKeybindings(this);
 		window.addEventListener("focus", this.handleWindowFocus);
 		window.addEventListener("hashchange", this.handleWindowHashChange);
+		window.addEventListener("beforeunload", this.handleBeforeUnload);
+	}
+
+	handleBeforeUnload(event) {
+		// Ask before a refresh/close drops the IRC connection ("confirmLeave": false disables it)
+		if (this.config.confirmLeave === false) {
+			return;
+		}
+		let connected = false;
+		for (let client of this.clients.values()) {
+			if (client.status !== Client.Status.DISCONNECTED) {
+				connected = true;
+				break;
+			}
+		}
+		if (connected) {
+			event.preventDefault();
+			event.returnValue = "";
+		}
 	}
 
 	componentWillUnmount() {
@@ -2606,6 +2626,7 @@ export default class App extends Component {
 		document.title = this.baseTitle;
 		window.removeEventListener("focus", this.handleWindowFocus);
 		window.removeEventListener("hashchange", this.handleWindowHashChange);
+		window.removeEventListener("beforeunload", this.handleBeforeUnload);
 	}
 
 	render() {
