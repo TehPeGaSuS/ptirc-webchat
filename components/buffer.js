@@ -525,6 +525,21 @@ class LogLine extends Component {
 			let date = new Date(parseInt(msg.params[2], 10) * 1000);
 			content = html`Channel was created on ${date.toLocaleString()}`;
 			break;
+		case irc.RPL_TOPIC:
+			lineClass = "event";
+			content = html`Topic for ${createChannel(msg.params[1])}: ${formatMessage(msg.params[2] || "", onChannelClick)}`;
+			break;
+		case irc.RPL_TOPICWHOTIME: {
+			lineClass = "event";
+			let setter = irc.parsePrefix(msg.params[2] || "").name;
+			let ts = parseInt(msg.params[3], 10);
+			content = html`Topic set by ${createNick(setter)}${ts ? " on " + new Date(ts * 1000).toLocaleString() : ""}`;
+			break;
+		}
+		case irc.RPL_NOTOPIC:
+			lineClass = "event";
+			content = html`No topic is set for ${createChannel(msg.params[1])}`;
+			break;
 		// WHOIS replies, readable instead of raw numerics
 		case irc.RPL_WHOISUSER: {
 			let [, nick, user, host, , realname] = msg.params;

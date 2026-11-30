@@ -1344,11 +1344,8 @@ export default class App extends Component {
 
 			return [target];
 		case "JOIN":
-			channel = msg.params[0];
-			if (!client.isMyNick(msg.prefix.name)) {
-				return [channel];
-			}
-			return [];
+			// Our own join is shown too (TheLounge/KiwiIRC style)
+			return [msg.params[0]];
 		case "PART":
 			channel = msg.params[0];
 			return [channel];
@@ -1441,6 +1438,11 @@ export default class App extends Component {
 		case irc.RPL_NOTOPIC:
 		case irc.RPL_TOPIC:
 		case irc.RPL_TOPICWHOTIME:
+			// Topic on join (or /topic) in the channel's message area
+			if (State.getBuffer(this.state, { server: serverID, name: msg.params[1] })) {
+				return [msg.params[1]];
+			}
+			return [];
 		case irc.RPL_NAMREPLY:
 		case irc.RPL_ENDOFNAMES:
 		case irc.RPL_SASLSUCCESS:
