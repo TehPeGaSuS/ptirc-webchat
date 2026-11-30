@@ -85,7 +85,7 @@ function Realname({ nick }) {
 				if (!realname || !irc.isMeaningfulRealname(user.realname, nick) || realname.toLowerCase() === nick.toLowerCase()) {
 					return null;
 				}
-				return html`<span class="realname">${realname}</span>`;
+				return html`<span class="realname">${formatMessage(user.realname.trim())}</span>`;
 			}}
 		</>
 	`;

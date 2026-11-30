@@ -1,6 +1,5 @@
 import { html, Component } from "../lib/index.js";
 import formatMessage from "../lib/format.js";
-import { strip as stripANSI } from "../lib/ansi.js";
 import { BufferType, ServerStatus, getServerName } from "../state.js";
 import * as irc from "../lib/irc.js";
 
@@ -295,7 +294,7 @@ export default function BufferHeader(props) {
 
 			let realname = props.buffer.name;
 			if (irc.isMeaningfulRealname(props.user.realname, props.buffer.name)) {
-				realname = stripANSI(props.user.realname || "");
+				realname = formatMessage(props.user.realname || "", props.onChannelClick);
 			}
 
 			let details = [];
