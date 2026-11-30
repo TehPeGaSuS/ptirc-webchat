@@ -5,6 +5,7 @@ import Previews from "./previews.js";
 import * as irc from "../lib/irc.js";
 import { strip as stripANSI } from "../lib/ansi.js";
 import { describeNumeric } from "../lib/numerics.js";
+import { formatDay, formatDateTime, formatTimestamp } from "../lib/datefmt.js";
 import { BufferType, ServerStatus, BufferEventsDisplayMode, getMessageURL, isMessageBeforeReceipt, SettingsContext } from "../state.js";
 import * as store from "../store.js";
 import Membership from "./membership.js";
@@ -61,7 +62,7 @@ function _Timestamp({ date, url, showSeconds, clock24 }) {
 		<a
 			href=${url}
 			class="timestamp"
-			title=${date.toLocaleString()}
+			title=${formatDateTime(date)}
 			onClick=${(event) => event.preventDefault()}
 		>
 			${timestamp}
@@ -523,7 +524,7 @@ class LogLine extends Component {
 			break;
 		case irc.RPL_CREATIONTIME:
 			let date = new Date(parseInt(msg.params[2], 10) * 1000);
-			content = html`Channel was created on ${date.toLocaleString()}`;
+			content = html`Channel was created on ${formatDateTime(date)}`;
 			break;
 		case irc.RPL_TOPIC:
 			lineClass = "event";
@@ -533,7 +534,7 @@ class LogLine extends Component {
 			lineClass = "event";
 			let setter = irc.parsePrefix(msg.params[2] || "").name;
 			let ts = parseInt(msg.params[3], 10);
-			content = html`Topic set by ${createNick(setter)}${ts ? " on " + new Date(ts * 1000).toLocaleString() : ""}`;
+			content = html`Topic set by ${createNick(setter)}${ts ? " on " + formatTimestamp(ts) : ""}`;
 			break;
 		}
 		case irc.RPL_NOTOPIC:
@@ -557,7 +558,7 @@ class LogLine extends Component {
 			let signon = parseInt(msg.params[3], 10);
 			let h = Math.floor(idle / 3600), m = Math.floor(idle % 3600 / 60), sec = idle % 60;
 			let idleStr = (h ? h + "h " : "") + (h || m ? m + "m " : "") + sec + "s";
-			content = html`${createNick(msg.params[1])} has been idle for ${idleStr}${signon ? html`, connected since ${new Date(signon * 1000).toLocaleString()}` : null}`;
+			content = html`${createNick(msg.params[1])} has been idle for ${idleStr}${signon ? html`, connected since ${formatTimestamp(signon)}` : null}`;
 			break;
 		}
 		case irc.RPL_WHOISACCOUNT:
@@ -946,7 +947,7 @@ class DateSeparator extends Component {
 
 	render() {
 		let date = this.props.date;
-		let text = date.toLocaleDateString([], { year: "numeric", month: "2-digit", day: "2-digit" });
+		let text = formatDay(date);
 		return html`
 			<div class="separator date-separator" role="separator">
 				${text}

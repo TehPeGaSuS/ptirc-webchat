@@ -123,6 +123,10 @@ export default class SettingsForm extends Component {
 					["compact", "Compact"],
 					["extended", "Extended"],
 				], st.density === "extended" ? "extended" : "compact")}
+				${this.select("avatarShape", "Avatar shape", "In the extended layout and the user list.", [
+					["round", "Round"],
+					["square", "Square"],
+				], st.avatarShape === "square" ? "square" : "round")}
 				<label class="setting-row">
 					<span class="setting-text">
 						<span class="setting-label">Text size</span>

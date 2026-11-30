@@ -3,6 +3,7 @@ import splitMessage from "../lib/split.js";
 import { matchesMask, normalizeIgnoreMask } from "../lib/usermask.js";
 import { getBanMask } from "../commands.js";
 import { describeNumeric, numericTarget } from "../lib/numerics.js";
+import { setClock24 } from "../lib/datefmt.js";
 import matchNicks, { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
 import Client from "../lib/client.js";
 import * as oauth2 from "../lib/oauth2.js";
@@ -129,6 +130,7 @@ function applyDisplay(settings, global = settings) {
 	let root = document.documentElement;
 	let attrs = {
 		"data-density": settings.density === "extended" ? "extended" : null,
+		"data-square-avatars": settings.avatarShape === "square" ? "" : null,
 		"data-timestamps": settings.timestamps === "left" ? null : "right",
 		"data-realnames": settings.showRealnames === true ? "" : null,
 		"data-flat-members": settings.groupMembers === false ? "" : null,
@@ -144,6 +146,7 @@ function applyDisplay(settings, global = settings) {
 		"data-no-format-quotes": settings.formatMessages === false || settings.formatQuotes === false ? "" : null,
 		"data-no-format-colors": settings.formatMessages === false || settings.formatColors === false ? "" : null,
 	};
+	setClock24(global.clock24 !== false);
 	root.style.setProperty("--chat-font-size", chatFontSize(settings) + "px");
 	for (let [name, value] of Object.entries(attrs)) {
 		if (value === null) {

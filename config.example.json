@@ -63,10 +63,11 @@
 		]
 	},
 
-	"_settings": "Network defaults for the Settings dialog; users' own changes win. theme: auto (Cloud when the system is light, Cloud Ash when dark) | cloud | cloud-ash | cloud-dusk | cloud-emerald | cloud-orchid | cloud-rust | cloud-sand | cloud-tropic. density: compact (WeeChat columns) | extended (IRCCloud avatars). timestamps: right | left. bufferEvents: fold | expand | hide. fontSize: 10-22. highlightWords: space separated. nickIgnoreChars: characters ignored when matching nicks.",
+	"_settings": "Network defaults for the Settings dialog; users' own changes win. theme: auto (Cloud when the system is light, Cloud Ash when dark) | cloud | cloud-ash | cloud-dusk | cloud-emerald | cloud-orchid | cloud-rust | cloud-sand | cloud-tropic. density: compact (WeeChat columns) | extended (IRCCloud avatars). avatarShape: round | square. timestamps: right | left. bufferEvents: fold | expand | hide. fontSize: 10-22. highlightWords: space separated. nickIgnoreChars: characters ignored when matching nicks.",
 	"settings": {
 		"theme": "auto",
 		"density": "compact",
+		"avatarShape": "round",
 		"fontSize": 14,
 		"monospace": true,
 		"timestamps": "right",

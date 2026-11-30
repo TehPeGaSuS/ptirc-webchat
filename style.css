@@ -1311,6 +1311,9 @@ html:is([data-theme="dark"], [data-palette]) ul.switcher-list li a.selected {
 	color: var(--main-background);
 	font-size: 0.75em;
 }
+html[data-square-avatars] .avatar {
+	border-radius: 20%;
+}
 html[data-no-nick-colors] :is(#buffer, #member-list) .avatar {
 	color: var(--gray);
 }
