@@ -1493,32 +1493,32 @@ html[data-no-format-quotes] #buffer .fmt-quote {
 
 /* mIRC formatting (lib/ansi.js parse, lib/format.js). Colours come in as
  * --irc-fg/--irc-bg on the span; data-no-format-colors neutralises it all. */
-:is(#buffer, .composer-preview) .irc-bold { font-weight: bold; }
-:is(#buffer, .composer-preview) .irc-italic { font-style: italic; }
-:is(#buffer, .composer-preview) .irc-underline { text-decoration: underline; }
-:is(#buffer, .composer-preview) .irc-strike { text-decoration: line-through; }
-:is(#buffer, .composer-preview) .irc-underline.irc-strike { text-decoration: underline line-through; }
-:is(#buffer, .composer-preview) .irc-mono { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
-:is(#buffer, .composer-preview) .irc-fg { color: var(--irc-fg, currentColor); }
+:is(#buffer, #buffer-header, .composer-preview) .irc-bold { font-weight: bold; }
+:is(#buffer, #buffer-header, .composer-preview) .irc-italic { font-style: italic; }
+:is(#buffer, #buffer-header, .composer-preview) .irc-underline { text-decoration: underline; }
+:is(#buffer, #buffer-header, .composer-preview) .irc-strike { text-decoration: line-through; }
+:is(#buffer, #buffer-header, .composer-preview) .irc-underline.irc-strike { text-decoration: underline line-through; }
+:is(#buffer, #buffer-header, .composer-preview) .irc-mono { font-family: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+:is(#buffer, #buffer-header, .composer-preview) .irc-fg { color: var(--irc-fg, currentColor); }
 
 /* Readability: senders pick colours for their own background. Clamp the
  * lightness (keeping hue and chroma) when there is no explicit background
  * from the sender: dark colours get lighter on dark themes, light colours
  * get darker on light themes. Browsers without relative colour syntax keep
  * the colour above as-is. */
-html:not([data-no-format-colors]) :is(#buffer, .composer-preview) .irc-fg:not(.irc-bg) {
+html:not([data-no-format-colors]) :is(#buffer, #buffer-header, .composer-preview) .irc-fg:not(.irc-bg) {
 	color: oklch(from var(--irc-fg, currentColor) min(l, 0.6) c h);
 }
-html:is([data-theme="dark"], [data-palette]):not([data-no-format-colors]) :is(#buffer, .composer-preview) .irc-fg:not(.irc-bg) {
+html:is([data-theme="dark"], [data-palette]):not([data-no-format-colors]) :is(#buffer, #buffer-header, .composer-preview) .irc-fg:not(.irc-bg) {
 	color: oklch(from var(--irc-fg, currentColor) max(l, 0.7) c h);
 }
 @media (prefers-color-scheme: dark) {
-	html:not([data-theme], [data-no-format-colors]) :is(#buffer, .composer-preview) .irc-fg:not(.irc-bg) {
+	html:not([data-theme], [data-no-format-colors]) :is(#buffer, #buffer-header, .composer-preview) .irc-fg:not(.irc-bg) {
 		color: oklch(from var(--irc-fg, currentColor) max(l, 0.7) c h);
 	}
 }
-:is(#buffer, .composer-preview) .irc-bg { background-color: var(--irc-bg, transparent); }
-html[data-no-format-colors] #buffer :is(.irc-bold, .irc-italic, .irc-underline, .irc-strike, .irc-mono, .irc-fg, .irc-bg) {
+:is(#buffer, #buffer-header, .composer-preview) .irc-bg { background-color: var(--irc-bg, transparent); }
+html[data-no-format-colors] :is(#buffer, #buffer-header) :is(.irc-bold, .irc-italic, .irc-underline, .irc-strike, .irc-mono, .irc-fg, .irc-bg) {
 	font: inherit;
 	text-decoration: none;
 	color: inherit;
