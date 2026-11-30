@@ -1,5 +1,6 @@
 import * as irc from "./lib/irc.js";
 import { SERVER_BUFFER, BufferType, Unread } from "./state.js";
+import { formatBanMask } from "./lib/usermask.js";
 
 function getActiveClient(app) {
 	let buf = app.state.buffers.get(app.state.activeBuffer);
@@ -25,6 +26,25 @@ function getActiveChannel(app) {
 	return activeBuffer.name;
 }
 
+// Build the mask from config "banMask" (%n nick, %i ident, %h host,
+// %a account). Uses the cached user info, falling back to WHOIS.
+export async function getBanMask(app, nick) {
+	let client = getActiveClient(app);
+	let buf = app.state.buffers.get(app.state.activeBuffer);
+	let server = buf && app.state.servers.get(buf.server);
+	let cached = server && server.users.get(nick);
+	let user;
+	if (cached && cached.username && cached.hostname) {
+		user = { nick, username: cached.username, hostname: cached.hostname, account: cached.account };
+	} else {
+		let whois = await client.whois(nick);
+		const info = whois[irc.RPL_WHOISUSER].params;
+		let account = whois["330"] ? whois["330"].params[2] : null;
+		user = { nick, username: info[2], hostname: info[3], account };
+	}
+	return formatBanMask(app.config.banMask, user);
+}
+
 async function setUserHostMode(app, args, mode) {
 	let nick = args[0];
 	if (!nick) {
@@ -32,13 +52,10 @@ async function setUserHostMode(app, args, mode) {
 	}
 	let activeChannel = getActiveChannel(app);
 	let client = getActiveClient(app);
-	let whois = await client.whois(nick);
-	const info = whois[irc.RPL_WHOISUSER].params;
-	const user = info[2];
-	const host = info[3];
+	let mask = nick.includes("!") || nick.includes("@") ? nick : await getBanMask(app, nick);
 	client.send({
 		command: "MODE",
-		params: [activeChannel, mode, `*!${user}@${host}`],
+		params: [activeChannel, mode, mask],
 	});
 }
 
@@ -128,6 +145,29 @@ const commands = [
 		},
 	},
 	ban,
+	{
+		name: "ignore",
+		usage: "[nick|mask]",
+		description: "Hide messages from a user (in this browser), or list ignores",
+		execute: (app, args) => {
+			if (args.length === 0) {
+				app.handleOpenSettingsClick();
+				return;
+			}
+			app.addIgnore(args[0]);
+		},
+	},
+	{
+		name: "unignore",
+		usage: "<nick|mask>",
+		description: "Stop ignoring a user",
+		execute: (app, args) => {
+			if (!args[0]) {
+				throw new Error("Missing nick or mask");
+			}
+			app.removeIgnore(args[0]);
+		},
+	},
 	{
 		name: "buffer",
 		usage: "<name>",

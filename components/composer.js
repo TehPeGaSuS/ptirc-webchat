@@ -846,6 +846,25 @@ export default class Composer extends Component {
 		this.setState({ text: this.textInput.current.value });
 	}
 
+	// "nick: " on an empty line, otherwise "nick " at the cursor.
+	insertMention(nick) {
+		let input = this.textInput.current;
+		if (!input) {
+			return;
+		}
+		input.focus();
+		if (!input.value.trim()) {
+			input.value = "";
+			input.setRangeText(nick + ": ", 0, 0, "end");
+		} else {
+			let start = input.selectionStart ?? input.value.length;
+			let end = input.selectionEnd ?? start;
+			let before = start > 0 && !/\s/.test(input.value[start - 1]) ? " " : "";
+			input.setRangeText(before + nick + " ", start, end, "end");
+		}
+		this.setState({ text: input.value });
+	}
+
 	insertEmoji(unicode) {
 		let input = this.textInput.current;
 		if (!input) {

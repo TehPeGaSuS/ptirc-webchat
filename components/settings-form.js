@@ -177,6 +177,20 @@ export default class SettingsForm extends Component {
 				${this.toggle("unreadCounts", "Show unread message indicators", "Unread counts in the channel list; mentions always show.")}
 				${this.toggle("muteAll", "Mute notifications", "Default for conversations; each one can override it in its Display options.", { on: st.muteAll === true })}
 
+				<h3 class="settings-section">Ignored users</h3>
+				${(this.props.ignores || []).length === 0 ? html`
+					<p class="setting-hint ignore-empty">Nobody. Use Ignore in the user list or /ignore nick|mask.</p>
+				` : html`
+					<ul class="ignore-list">
+						${this.props.ignores.map((mask) => html`
+							<li key=${mask}>
+								<code>${mask}</code>
+								<button type="button" onClick=${() => this.props.onUnignore(mask)}>Remove</button>
+							</li>
+						`)}
+					</ul>
+				`}
+
 				${protocolHandler ? html`<h3 class="settings-section">This browser</h3>${protocolHandler}` : null}
 
 				<div class="settings-buttons">

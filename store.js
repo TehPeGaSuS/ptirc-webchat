@@ -36,6 +36,8 @@ export const notifyLevels = new Item("notifyLevels");
 // Per-conversation setting overrides ("Display options"), keyed like
 // notifyLevels: { "<network>/<buffer>": { notifyAll: true, ... } }.
 export const bufferSettings = new Item("bufferSettings");
+// Client-side ignore masks (nick!user@host globs), see lib/usermask.js.
+export const ignores = new Item("ignores");
 
 export class Buffer {
 	raw = new Item("buffers");

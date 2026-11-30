@@ -5,6 +5,10 @@
 	"_confirmLeave": "Ask 'Leave site?' before a refresh/close while connected. Default true.",
 	"confirmLeave": true,
 
+	"_banMask": "Mask for Ban / Kick + ban in the user list and /ban, /quiet, /unban (KiwiIRC default_ban_mask style): %n nick, %i ident, %h host, %a account. Default *!%i@%h. kickReason: default KICK reason, empty = none.",
+	"banMask": "*!%i@%h",
+	"kickReason": "",
+
 	"server": {
 		"url": "wss://irc.ptirc.org/",
 		"nick": "PTirc-????",

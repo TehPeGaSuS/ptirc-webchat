@@ -3,6 +3,87 @@ import { strip as stripANSI } from "../lib/ansi.js";
 import Membership from "./membership.js";
 import Avatar from "./avatar.js";
 import * as irc from "../lib/irc.js";
+import { normalizeIgnoreMask } from "../lib/usermask.js";
+
+// Actions offered for a nick; op ones only when we hold the rank.
+function memberActions(nick, membership, myMembership, ignored) {
+	let items = [
+		["query", "Private message"],
+		["whois", "Whois"],
+		["mention", "Mention"],
+		ignored ? ["unignore", "Unignore"] : ["ignore", "Ignore"],
+	];
+	let isOp = /[~&@]/.test(myMembership);
+	let isHalfop = isOp || myMembership.includes("%");
+	if (isHalfop) {
+		items.push(null);
+		if (isOp) {
+			items.push(membership.includes("@") ? ["deop", "Remove op"] : ["op", "Give op"]);
+			items.push(membership.includes("%") ? ["dehalfop", "Remove halfop"] : ["halfop", "Give halfop"]);
+		}
+		items.push(membership.includes("+") ? ["devoice", "Remove voice"] : ["voice", "Give voice"]);
+		items.push(["kick", "Kick"]);
+		items.push(["ban", "Ban"]);
+		items.push(["kickban", "Kick + ban"]);
+	}
+	return items;
+}
+
+class MemberMenu extends Component {
+	ref = null;
+
+	constructor(props) {
+		super(props);
+		this.handleDocumentClick = this.handleDocumentClick.bind(this);
+		this.handleKeyDown = this.handleKeyDown.bind(this);
+	}
+
+	componentDidMount() {
+		// Next tick, so the click that opened the menu doesn't close it.
+		setTimeout(() => document.addEventListener("click", this.handleDocumentClick), 0);
+		document.addEventListener("keydown", this.handleKeyDown);
+	}
+
+	componentWillUnmount() {
+		document.removeEventListener("click", this.handleDocumentClick);
+		document.removeEventListener("keydown", this.handleKeyDown);
+	}
+
+	handleDocumentClick(event) {
+		if (!event.target.closest(".member-menu")) {
+			this.props.onClose();
+		}
+	}
+
+	handleKeyDown(event) {
+		if (event.key === "Escape") {
+			this.props.onClose();
+		}
+	}
+
+	render() {
+		let items = memberActions(this.props.nick, this.props.membership, this.props.myMembership, this.props.ignored);
+		return html`
+			<div class="member-menu" role="menu">
+				<div class="member-menu-title">${this.props.nick}</div>
+				${items.map((item, i) => item ? html`
+					<button
+						type="button"
+						role="menuitem"
+						key=${item[0]}
+						class=${["kick", "ban", "kickban"].includes(item[0]) ? "danger" : ""}
+						onClick=${(event) => {
+							event.preventDefault();
+							event.stopPropagation();
+							this.props.onClose();
+							this.props.onAction(item[0], this.props.nick);
+						}}
+					>${item[1]}</button>
+				` : html`<hr key=${"sep" + i}/>`)}
+			</div>
+		`;
+	}
+}
 
 class MemberItem extends Component {
 	constructor(props) {
@@ -14,7 +95,10 @@ class MemberItem extends Component {
 	shouldComponentUpdate(nextProps) {
 		return this.props.nick !== nextProps.nick
 			|| this.props.membership !== nextProps.membership
-			|| this.props.user !== nextProps.user;
+			|| this.props.user !== nextProps.user
+			|| this.props.menuOpen !== nextProps.menuOpen
+			|| this.props.myMembership !== nextProps.myMembership
+			|| this.props.ignored !== nextProps.ignored;
 	}
 
 	handleClick(event) {
@@ -26,6 +110,9 @@ class MemberItem extends Component {
 		let title;
 		let user = this.props.user;
 		let classes = ["nick"];
+		if (this.props.ignored) {
+			classes.push("ignored");
+		}
 		if (user) {
 			let mask = "";
 			if (user.username && user.hostname) {
@@ -69,6 +156,16 @@ class MemberItem extends Component {
 					<${Membership} value=${this.props.membership}/>
 					${this.props.nick}
 				</a>
+				${this.props.menuOpen ? html`
+					<${MemberMenu}
+						nick=${this.props.nick}
+						membership=${this.props.membership || ""}
+						myMembership=${this.props.myMembership || ""}
+						ignored=${this.props.ignored}
+						onAction=${this.props.onAction}
+						onClose=${this.props.onMenuClose}
+					/>
+				` : null}
 			</li>
 		`;
 	}
@@ -103,12 +200,19 @@ const RANKS = [
 ];
 
 export default class MemberList extends Component {
-	shouldComponentUpdate(nextProps) {
+	state = { menuNick: null };
+
+	shouldComponentUpdate(nextProps, nextState) {
 		return this.props.members !== nextProps.members
-			|| this.props.users !== nextProps.users;
+			|| this.props.users !== nextProps.users
+			|| this.props.myMembership !== nextProps.myMembership
+			|| this.props.ignores !== nextProps.ignores
+			|| this.state.menuNick !== nextState.menuNick;
 	}
 
 	render() {
+		let ignored = new Set((this.props.ignores || []).map((m) => m.toLowerCase()));
+		let closeMenu = () => this.setState({ menuNick: null });
 		let item = ([nick, membership]) => html`
 			<${MemberItem}
 				key=${nick}
@@ -116,7 +220,18 @@ export default class MemberList extends Component {
 				membership=${membership}
 				user=${this.props.users.get(nick)}
 				bouncerNetwork=${this.props.bouncerNetwork}
-				onClick=${() => this.props.onNickClick(nick)}
+				myMembership=${this.props.myMembership}
+				ignored=${ignored.has(normalizeIgnoreMask(nick).toLowerCase())}
+				menuOpen=${this.state.menuNick === nick}
+				onAction=${this.props.onAction}
+				onMenuClose=${closeMenu}
+				onClick=${() => {
+					if (this.props.onAction) {
+						this.setState((st) => ({ menuNick: st.menuNick === nick ? null : nick }));
+					} else {
+						this.props.onNickClick(nick);
+					}
+				}}
 			/>
 		`;
 		let sorted = Array.from(this.props.members).sort(sortMembers);
