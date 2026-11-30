@@ -2249,8 +2249,35 @@ export default class App extends Component {
 	}
 
 	handleBufferListClose(id) {
+		if (!this.confirmClose(id)) {
+			return;
+		}
 		this.close(id);
 		this.closeBufferList();
+	}
+
+	// Leave/close clicked in the UI (not a typed /part): ask first, unless
+	// the "Ask before leaving a channel" setting is off.
+	confirmClose(id) {
+		if (this.state.settings.confirmPart === false) {
+			return true;
+		}
+		let buf = State.getBuffer(this.state, id);
+		if (!buf) {
+			return true;
+		}
+		switch (buf.type) {
+		case BufferType.CHANNEL:
+			return !buf.joined || window.confirm(`Leave ${buf.name}?`);
+		case BufferType.SERVER:
+		{
+			let server = this.state.servers.get(buf.server);
+			let net = server && this.state.bouncerNetworks.get(server.bouncerNetID);
+			return window.confirm(`Disconnect from ${(server && getServerName(server, net)) || "the server"}?`);
+		}
+		default:
+			return true;
+		}
 	}
 
 	toggleBufferList() {
@@ -2825,7 +2852,7 @@ export default class App extends Component {
 						user=${activeUser}
 						bouncerNetwork=${activeBouncerNetwork}
 						onChannelClick=${this.handleChannelClick}
-						onClose=${() => this.close(activeBuffer)}
+						onClose=${() => this.confirmClose(activeBuffer) && this.close(activeBuffer)}
 						onJoin=${() => this.handleJoinClick(activeBuffer)}
 						onReconnect=${() => this.reconnect()}
 						onAddNetwork=${this.handleAddNetworkClick}

@@ -170,6 +170,7 @@ export default class SettingsForm extends Component {
 
 				<h3 class="settings-section">Composing</h3>
 				${this.toggle("confirmLongMessages", "Ask to send text snippets", this.props.hasFilehost ? "Prompt before sending more than 3 IRC lines; offers to upload them as a text file." : "Prompt before sending more than 3 IRC lines.")}
+				${this.toggle("confirmPart", "Ask before leaving a channel", "When clicking Leave or closing a channel; a typed /part never asks.")}
 				${this.toggle("suggestAsYouType", "Suggest nicknames as you type", null)}
 				${this.toggle("suggestAt", "Suggest nicknames after @", "@ru → rui")}
 				${this.text("nickIgnoreChars", "Ignore when matching nicks", "Typing \"rui\" also finds _rui_, [rui] and rui|away. Also used by Tab.", "", "settings-short")}
