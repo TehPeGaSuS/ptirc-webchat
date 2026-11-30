@@ -906,17 +906,11 @@ function AccountNagger({ server, onAuthClick, onRegisterClick }) {
 		onRegisterClick();
 	}
 
-	let msg = [html`
-		You are unauthenticated on this server,
-		${" "}
-		<a href="#" onClick=${handleAuthClick}>login</a>
-		${" "}
-	`];
-
+	let msg;
 	if (server.supportsAccountRegistration) {
-		msg.push(html`or <a href="#" onClick=${handleRegisterClick}>register</a> ${accDesc}`);
+		msg = html`You're not logged in. <a href="#" onClick=${handleAuthClick}>Log in</a> or <a href="#" onClick=${handleRegisterClick}>register</a> ${accDesc}.`;
 	} else {
-		msg.push(html`if you have ${accDesc}`);
+		msg = html`You're not logged in. <a href="#" onClick=${handleAuthClick}>Log in</a> if you have ${accDesc}.`;
 	}
 
 	return html`

@@ -2668,3 +2668,8 @@ select.radio-station option {
 	white-space: pre-wrap;
 	font-family: monospace;
 }
+
+/* Client-side hints have no time: keep the column, hide the "--:--" */
+.logline.nag .timestamp {
+	visibility: hidden;
+}
