@@ -4,6 +4,7 @@ import formatMessage from "../lib/format.js";
 import Previews from "./previews.js";
 import * as irc from "../lib/irc.js";
 import { strip as stripANSI } from "../lib/ansi.js";
+import { describeNumeric } from "../lib/numerics.js";
 import { BufferType, ServerStatus, BufferEventsDisplayMode, getMessageURL, isMessageBeforeReceipt, SettingsContext } from "../state.js";
 import * as store from "../store.js";
 import Membership from "./membership.js";
@@ -445,7 +446,7 @@ class LogLine extends Component {
 			let topic = msg.params[1];
 			if (topic) {
 				content = html`
-					${createNick(msg.prefix.name)} changed the topic to: ${linkify(stripANSI(topic), onChannelClick)}
+					${createNick(msg.prefix.name)} changed the topic to: ${formatMessage(topic, onChannelClick)}
 				`;
 			} else {
 				content = html`
@@ -478,7 +479,7 @@ class LogLine extends Component {
 			break;
 		case irc.RPL_MOTD:
 			lineClass = "motd";
-			content = linkify(stripANSI(msg.params[1]), onChannelClick);
+			content = formatMessage(msg.params[1], onChannelClick);
 			break;
 		case irc.RPL_LOGGEDIN:
 			account = msg.params[2];
@@ -524,6 +525,49 @@ class LogLine extends Component {
 			let date = new Date(parseInt(msg.params[2], 10) * 1000);
 			content = html`Channel was created on ${date.toLocaleString()}`;
 			break;
+		// WHOIS replies, readable instead of raw numerics
+		case irc.RPL_WHOISUSER: {
+			let [, nick, user, host, , realname] = msg.params;
+			content = html`${createNick(nick)} (${user}@${host}): ${formatMessage(realname || "", onChannelClick)}`;
+			break;
+		}
+		case irc.RPL_WHOISSERVER:
+			content = html`${createNick(msg.params[1])} is on ${msg.params[2]} (${formatMessage(msg.params[3] || "", onChannelClick)})`;
+			break;
+		case irc.RPL_WHOISCHANNELS:
+			content = html`${createNick(msg.params[1])} is in ${linkify(msg.params[2].trim(), onChannelClick)}`;
+			break;
+		case irc.RPL_WHOISIDLE: {
+			let idle = parseInt(msg.params[2], 10);
+			let signon = parseInt(msg.params[3], 10);
+			let h = Math.floor(idle / 3600), m = Math.floor(idle % 3600 / 60), sec = idle % 60;
+			let idleStr = (h ? h + "h " : "") + (h || m ? m + "m " : "") + sec + "s";
+			content = html`${createNick(msg.params[1])} has been idle for ${idleStr}${signon ? html`, connected since ${new Date(signon * 1000).toLocaleString()}` : null}`;
+			break;
+		}
+		case irc.RPL_WHOISACCOUNT:
+			content = html`${createNick(msg.params[1])} is logged in as ${msg.params[2]}`;
+			break;
+		case irc.RPL_ENDOFWHOIS:
+			content = html`End of WHOIS for ${createNick(msg.params[1])}`;
+			break;
+		// UnrealIRCd: codes in the middle params, readable text last
+		case irc.RPL_WHOISCOUNTRY:
+		case irc.RPL_WHOISGATEWAY:
+		case irc.RPL_WHOISASN:
+			content = html`${createNick(msg.params[1])} ${formatMessage(msg.params[msg.params.length - 1], onChannelClick)}`;
+			break;
+		case irc.RPL_WHOISOPERATOR:
+		case irc.RPL_WHOISREGNICK:
+		case irc.RPL_WHOISSPECIAL:
+		case irc.RPL_WHOISBOT:
+		case irc.RPL_WHOISCERTFP:
+		case irc.RPL_WHOISHOST:
+		case irc.RPL_WHOISMODES:
+		case irc.RPL_WHOISSECURE:
+		case irc.RPL_WHOISACTUALLY:
+			content = html`${createNick(msg.params[1])} ${formatMessage(msg.params.slice(2).join(" "), onChannelClick)}`;
+			break;
 		// MONITOR messages are only displayed in user buffers
 		case irc.RPL_MONONLINE:
 			content = html`${createNick(buf.name)} is online`;
@@ -535,7 +579,19 @@ class LogLine extends Component {
 			if (irc.isError(msg.command) && msg.command !== irc.ERR_NOMOTD) {
 				lineClass = "error";
 			}
-			content = html`${msg.command} ${linkify(msg.params.join(" "), onChannelClick)}`;
+			if (/^\d{3}$/.test(msg.command)) {
+				let text = describeNumeric(msg);
+				if (text === null) {
+					break;
+				}
+				// Keep MAP/INFO/STATS alignment
+				if (["006", "371", "210", "249"].includes(msg.command)) {
+					lineClass += " preformatted";
+				}
+				content = formatMessage(text, onChannelClick);
+			} else {
+				content = html`${msg.command} ${linkify(msg.params.join(" "), onChannelClick)}`;
+			}
 		}
 
 		if (!content) {

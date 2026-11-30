@@ -2662,3 +2662,9 @@ select.radio-station option {
 	gap: 8px;
 	padding: 2px 0;
 }
+
+/* MAP / INFO / STATS output keeps its column alignment */
+.logline.preformatted .body {
+	white-space: pre-wrap;
+	font-family: monospace;
+}

@@ -470,7 +470,11 @@ const commands = [
 		usage: "<mask>",
 		description: "Retrieve a list of users",
 		execute: (app, args) => {
-			getActiveClient(app).send({ command: "WHO", params: args });
+			let client = getActiveClient(app);
+			// Only replies to a typed /who are shown; the client's own
+			// WHO requests (channel joins, away tracking) stay hidden.
+			client.userWhoPending = (client.userWhoPending || 0) + 1;
+			client.send({ command: "WHO", params: args });
 			markServerBufferUnread(app);
 		},
 	},

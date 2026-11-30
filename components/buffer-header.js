@@ -1,5 +1,5 @@
 import { html, Component } from "../lib/index.js";
-import linkify from "../lib/linkify.js";
+import formatMessage from "../lib/format.js";
 import { strip as stripANSI } from "../lib/ansi.js";
 import { BufferType, ServerStatus, getServerName } from "../state.js";
 import * as irc from "../lib/irc.js";
@@ -254,7 +254,7 @@ export default function BufferHeader(props) {
 		break;
 	case BufferType.CHANNEL:
 		if (props.buffer.topic) {
-			description = linkify(stripANSI(props.buffer.topic), props.onChannelClick);
+			description = formatMessage(props.buffer.topic, props.onChannelClick);
 		}
 		if (props.buffer.joined) {
 			actions.push(html`

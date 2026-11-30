@@ -2,6 +2,7 @@ import * as irc from "../lib/irc.js";
 import splitMessage from "../lib/split.js";
 import { matchesMask, normalizeIgnoreMask } from "../lib/usermask.js";
 import { getBanMask } from "../commands.js";
+import { describeNumeric, numericTarget } from "../lib/numerics.js";
 import matchNicks, { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
 import Client from "../lib/client.js";
 import * as oauth2 from "../lib/oauth2.js";
@@ -1433,7 +1434,10 @@ export default class App extends Component {
 		case irc.RPL_ISUPPORT:
 		case irc.RPL_ENDOFMOTD:
 		case irc.ERR_NOMOTD:
+			return [];
 		case irc.RPL_AWAY:
+			// Shown as part of a WHOIS, otherwise only tracked as state
+			return client.pendingLists.has("WHOIS " + msg.params[1]) ? [SERVER_BUFFER] : [];
 		case irc.RPL_NOTOPIC:
 		case irc.RPL_TOPIC:
 		case irc.RPL_TOPICWHOTIME:
@@ -1441,6 +1445,16 @@ export default class App extends Component {
 		case irc.RPL_ENDOFNAMES:
 		case irc.RPL_SASLSUCCESS:
 		case irc.RPL_CHANNEL_URL:
+			return [];
+		case irc.RPL_WHOREPLY:
+		case irc.RPL_WHOSPCRPL:
+			return client.userWhoPending > 0 ? [SERVER_BUFFER] : [];
+		case irc.RPL_ENDOFWHO:
+			if (client.userWhoPending > 0) {
+				client.userWhoPending--;
+				return [SERVER_BUFFER];
+			}
+			return [];
 		case "AWAY":
 		case "SETNAME":
 		case "CHGHOST":
@@ -1458,8 +1472,15 @@ export default class App extends Component {
 		case "REDACT":
 			// Ignore these
 			return [];
-		default:
+		default: {
+			// Numerics about a channel/nick we have open go there, so an
+			// error shows where the user typed.
+			let target = /^\d{3}$/.test(msg.command) ? numericTarget(msg) : null;
+			if (target && State.getBuffer(this.state, { server: serverID, name: target })) {
+				return [target];
+			}
 			return [SERVER_BUFFER];
+		}
 		}
 	}
 
@@ -1689,7 +1710,7 @@ export default class App extends Component {
 			break;
 		default:
 			if (irc.isError(msg.command) && msg.command !== irc.ERR_NOMOTD) {
-				let description = msg.params[msg.params.length - 1];
+				let description = describeNumeric(msg) || msg.params[msg.params.length - 1];
 				this.showError(description);
 			}
 		}
