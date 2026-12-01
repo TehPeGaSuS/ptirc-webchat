@@ -36,8 +36,36 @@ export function callMessage(config, nick, url) {
 	return tpl.replace("{nick}", nick).replace("{url}", url);
 }
 
+// Size/position the user last gave the window, kept in localStorage and
+// clamped to the current viewport. 640x520 fits Galène's join form.
+const GEOMETRY_KEY = "callWindow";
+
+function loadGeometry() {
+	let g = { x: null, y: null, w: 640, h: 520 };
+	try {
+		Object.assign(g, JSON.parse(localStorage.getItem(GEOMETRY_KEY)) || {});
+	} catch (_err) {
+		// ignore a broken entry
+	}
+	g.w = Math.min(Math.max(280, g.w), window.innerWidth - 32);
+	g.h = Math.min(Math.max(200, g.h), window.innerHeight - 120);
+	if (g.x !== null) {
+		g.x = Math.min(Math.max(0, g.x), window.innerWidth - 120);
+		g.y = Math.min(Math.max(0, g.y), window.innerHeight - 40);
+	}
+	return g;
+}
+
+function saveGeometry({ x, y, w, h }) {
+	try {
+		localStorage.setItem(GEOMETRY_KEY, JSON.stringify({ x, y, w, h }));
+	} catch (_err) {
+		// storage full or disabled: not worth bothering the user
+	}
+}
+
 export default class CallWindow extends Component {
-	state = { minimized: false, x: null, y: null, w: 480, h: 360, moving: false };
+	state = { minimized: false, moving: false, ...loadGeometry() };
 	win = createRef();
 
 	constructor(props) {
@@ -62,6 +90,7 @@ export default class CallWindow extends Component {
 			el.removeEventListener("pointerup", up);
 			el.removeEventListener("pointercancel", up);
 			this.setState({ moving: false });
+			saveGeometry(this.state);
 		};
 		el.addEventListener("pointermove", move);
 		el.addEventListener("pointerup", up);

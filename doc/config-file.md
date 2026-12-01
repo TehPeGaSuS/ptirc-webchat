@@ -181,7 +181,8 @@ Adds a **Call** button to joined channels and, unless `queries` is `false`,
 to private chats. Clicking it posts `message` as a plain text message (so
 every IRC client can follow the link) and opens the room: in a floating
 window on desktop (drag the title bar, resize from the corner, minimize keeps
-the call going, ↗ moves it to a new tab), in a new tab on phones.
+the call going, ↗ moves it to a new tab; the browser remembers its last size
+and position), in a new tab on phones.
 
 `{room}` is the channel name in lowercase without the `#`, with other
 characters turned into `-`, so everyone in a channel lands in the same room.
