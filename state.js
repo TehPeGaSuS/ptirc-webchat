@@ -695,6 +695,14 @@ export const State = {
 			return state;
 		case "SETNAME":
 			return updateUser(msg.prefix.name, { realname: msg.params[0] });
+		case "METADATA": // <target> <key> <visibility> [:<value>], no value = removed
+		case "761": { // RPL_KEYVALUE: <me> <target> <key> <visibility> [:<value>]
+			let p = msg.command === "761" ? msg.params.slice(1) : msg.params;
+			if (p[1] !== "avatar" || client.isChannel(p[0]) || p[0] === "*") {
+				return;
+			}
+			return updateUser(p[0], { avatar: p[3] || null });
+		}
 		case "CHGHOST":
 			return updateUser(msg.prefix.name, {
 				username: msg.params[0],

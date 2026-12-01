@@ -152,7 +152,7 @@ class MemberItem extends Component {
 					title=${title}
 					onClick=${this.handleClick}
 				>
-					<${Avatar} nick=${this.props.nick}/>
+					<${Avatar} nick=${this.props.nick} user=${this.props.user}/>
 					<${Membership} value=${this.props.membership}/>
 					${this.props.nick}
 				</a>

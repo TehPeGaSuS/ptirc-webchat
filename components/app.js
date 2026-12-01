@@ -18,6 +18,7 @@ import JoinForm from "./join-form.js";
 import Help from "./help.js";
 import { applyBranding, Logo } from "./branding.js";
 import Radio from "./radio.js";
+import { setAvatarConfig } from "./avatar.js";
 import CallWindow, { callRoom, fillURL, callMessage, isMobileCall } from "./call.js";
 import { setUploadHost } from "./previews.js";
 import NetworkForm from "./network-form.js";
@@ -529,6 +530,7 @@ export default class App extends Component {
 			// from the upload endpoint (bundled filehost: /upload vs /f/)
 			setUploadHost(config.upload.filesUrl || config.upload.url);
 		}
+		setAvatarConfig(config.avatars);
 		this.baseTitle = document.title;
 
 		if (!connectParams.nick && connectParams.autoconnect) {
@@ -1479,6 +1481,14 @@ export default class App extends Component {
 		case "BOUNCER":
 		case "MARKREAD":
 		case "REDACT":
+		case "METADATA":
+		case "760": // RPL_WHOISKEYVALUE
+		case "761": // RPL_KEYVALUE
+		case "762": // RPL_METADATAEND
+		case "770": // RPL_METADATASUBOK
+		case "771": // RPL_METADATAUNSUBOK
+		case "772": // RPL_METADATASUBS
+		case "774": // ERR_METADATASYNCLATER (retried by itself)
 			// Ignore these
 			return [];
 		default: {
@@ -1524,6 +1534,19 @@ export default class App extends Component {
 		switch (msg.command) {
 		case irc.RPL_WELCOME:
 			this.fetchBacklog(serverID);
+			// Avatars of people we share channels with arrive as METADATA
+			// notifications once subscribed (ircv3 draft/metadata).
+			if (client.caps.enabled.has("draft/metadata")) {
+				client.send({ command: "METADATA", params: ["*", "SUB", "avatar"] });
+			}
+			break;
+		case "774": // ERR_METADATASYNCLATER <target> [<retry-after>]: too much at once
+			target = msg.params[1];
+			setTimeout(() => {
+				if (client.status === Client.Status.REGISTERED) {
+					client.send({ command: "METADATA", params: [target, "SYNC"] });
+				}
+			}, Math.min(60, parseInt(msg.params[2], 10) || 5) * 1000);
 			break;
 		case irc.RPL_ENDOFMOTD:
 		case irc.ERR_NOMOTD:

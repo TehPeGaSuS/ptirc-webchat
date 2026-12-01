@@ -142,6 +142,56 @@ polled every 15 s: Icecast `status-json.xsl` (matched by mount), AzuraCast
 must allow CORS from the webchat's origin. `channels` are clickable links that
 join/open the channel.
 
+## Avatars
+
+```json
+"avatars": {
+	"allow": ["/a/"],
+	"irccloud": true,
+	"gravatar": false
+}
+```
+
+Pictures for the "Extended" density (avatars next to messages and in the user
+list). People without one keep the coloured initial. The webchat reads them
+from the IRCv3 `draft/metadata` key `avatar`, so the IRC server needs a
+metadata module (for UnrealIRCd: third/ircv3-metadata, plus
+ircv3-metadata-db to keep them per account).
+
+- `allow`: URL prefixes an avatar may come from, usually your own avatar host.
+  Anything else is ignored: any IRC client can set `avatar` to any URL,
+  including a tracking image that logs the IP of everyone who sees it. Empty
+  or missing: no metadata avatars are shown.
+- `irccloud`: show IRCCloud users' own IRCCloud avatars, found from their
+  `uid<number>`/`sid<number>` ident (loaded from IRCCloud's CDN). **Only turn
+  this on if your network kills fake IRCCloud idents**, otherwise anyone can
+  connect with ident `uid12345` and borrow that person's picture. On
+  UnrealIRCd, with a `security-group irccloud-ips` listing IRCCloud's
+  addresses:
+
+  ```
+  spamfilter {
+  	match-type regex;
+  	match "^[^!]+!~?[us]id[0-9]+@";
+  	target user;
+  	action kill;
+  	reason "Faking idents of other known services is not allowed on this network";
+  	except { security-group { irccloud-ips; } }
+  }
+  ```
+
+  Config spamfilters are per server: every server users connect to needs it.
+
+- `gravatar`: for people with an email address in their realname (some
+  clients show its Gravatar), show that Gravatar. Only the address's SHA-256
+  hash goes to Gravatar, but every viewer's browser contacts gravatar.com
+  (Automattic). Anyone can put someone else's address in their realname and
+  show that picture, as with copying a photo. Off by default.
+
+Order: the uploaded avatar, then IRCCloud, then Gravatar, then the initial. A
+picture that fails to load (no IRCCloud avatar or Gravatar, a deleted file)
+gives way to the next and isn't asked for again until the page is reloaded.
+
 ## File uploads
 
 Without soju's `soju.im/FILEHOST`, uploads (button, drag & drop, pasted files,

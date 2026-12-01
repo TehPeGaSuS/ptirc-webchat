@@ -293,7 +293,7 @@ class LogLine extends Component {
 				// and IRCCloud; it reflects their current membership.
 				let membership = buf.members ? buf.members.get(msg.prefix.name) : null;
 				let modeSymbol = membership ? html`<${Membership} value=${membership[0]}/>` : null;
-				prefix = html`<${Avatar} nick=${msg.prefix.name}/><span class="nick-caret" aria-hidden="true">${open}</span><span class="nick-with-mode">${modeSymbol}${createNick(msg.prefix.name)}${realnameOf(server, msg.prefix.name)}</span><span class="nick-caret" aria-hidden="true">${close}</span>`;
+				prefix = html`<${Avatar} nick=${msg.prefix.name} user=${server.users.get(msg.prefix.name)}/><span class="nick-caret" aria-hidden="true">${open}</span><span class="nick-with-mode">${modeSymbol}${createNick(msg.prefix.name)}${realnameOf(server, msg.prefix.name)}</span><span class="nick-caret" aria-hidden="true">${close}</span>`;
 			}
 
 			let allowedPrefixes = server.statusMsg;

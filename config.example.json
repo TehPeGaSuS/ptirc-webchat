@@ -41,6 +41,13 @@
 		"source": "https://github.com/TehPeGaSuS/ptirc-webchat"
 	},
 
+	"_avatars": "Pictures from the IRCv3 metadata key avatar (server needs a metadata module). allow: URL prefixes avatars may come from (others ignored: any client can set any URL, e.g. a tracking image). irccloud: show IRCCloud users' own avatars from their uid/sid ident; ONLY if the network kills fake uid/sid idents (see doc/config-file.md). gravatar: Gravatar of an email address in the realname (viewers' browsers contact gravatar.com).",
+	"avatars": {
+		"allow": ["/a/"],
+		"irccloud": false,
+		"gravatar": false
+	},
+
 	"_upload": "Used when the server has no soju FILEHOST. Bundled host: serve extras/filehost/ (see its README) and use url /upload + filesUrl /f/. Any host answering with the file URL as plain text (or a Location header) works; on another domain it must allow CORS from the webchat. maxSizeMB: omit to ask the host (<url>?limits). reuseHours: re-sending a file this browser already uploaded within that many hours reuses the earlier link (SHA-256); keep it below the host's retention; 0 = off.",
 	"upload": {
 		"url": "/upload",
