@@ -26,9 +26,15 @@ function randomRoom() {
 	return "pm-" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function callURL(config, buffer, isChannel) {
-	let room = isChannel ? slug(buffer.name) : randomRoom();
-	return config.url.replace("{room}", encodeURIComponent(room));
+export function callRoom(buffer, isChannel) {
+	return isChannel ? slug(buffer.name) : randomRoom();
+}
+
+// Fill a link template: {room}, and {nick} (only in embedUrl, so the
+// posted link never carries the caller's nick).
+export function fillURL(tpl, room, nick) {
+	return tpl.replaceAll("{room}", encodeURIComponent(room))
+		.replaceAll("{nick}", encodeURIComponent(nick || ""));
 }
 
 export function callMessage(config, nick, url) {

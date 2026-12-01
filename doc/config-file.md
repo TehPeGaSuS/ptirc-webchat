@@ -171,7 +171,8 @@ third-party media. A server offering soju FILEHOST takes precedence.
 
 ```json
 "call": {
-	"url": "https://galene.example.org/group/public/{room}/",
+	"url": "https://sfu.example.org/join/{room}",
+	"embedUrl": "https://sfu.example.org/join?room={room}&name={nick}&audio=1&video=0&screen=0&notify=0",
 	"message": "{nick} started a call: {url}",
 	"queries": true
 }
@@ -184,15 +185,26 @@ window on desktop (drag the title bar, resize from the corner, minimize keeps
 the call going, ↗ moves it to a new tab; the browser remembers its last size
 and position), in a new tab on phones.
 
-`{room}` is the channel name in lowercase without the `#`, with other
-characters turned into `-`, so everyone in a channel lands in the same room.
-Private calls get a random `pm-<id>` room nobody can guess. Pressing Call again
-in the same conversation re-posts the link to the current call.
+`url` is the link posted in the message. `embedUrl` (optional, defaults to
+`url`) is what the caller's own window or tab opens, so it can skip the
+server's welcome screen with the caller's nick without putting that nick into
+everyone's link.
+
+Placeholders: `{room}` is the channel name in lowercase without the `#`, with
+accents dropped and other characters turned into `-`, so everyone in a channel
+lands in the same room. Private calls get a random `pm-<id>` room nobody can
+guess. `{nick}` is the caller's nick. Pressing Call again in the same
+conversation re-posts the link to the current call.
 
 The conference server must allow being shown in a frame: no
 `X-Frame-Options`, and no `frame-ancestors` that leaves out the webchat's
-origin. `index.html` allows `https:` frames for this. Galène works as is;
-its `auto-subgroups` group option creates the rooms on demand.
+origin. `index.html` allows `https:` frames for this.
+
+- **MiroTalk SFU**: as above. `audio=1&video=0` starts with the microphone
+  only; set `ALLOWED_EMBED_ORIGINS` to the webchat's origin.
+- **Galène**: `"url": "https://galene.example.org/group/public/{room}/"`, no
+  `embedUrl` (it has no name parameter, so its join form shows). The group
+  needs `auto-subgroups`.
 
 ## Leave confirmation
 

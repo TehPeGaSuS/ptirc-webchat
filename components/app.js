@@ -18,7 +18,7 @@ import JoinForm from "./join-form.js";
 import Help from "./help.js";
 import { applyBranding, Logo } from "./branding.js";
 import Radio from "./radio.js";
-import CallWindow, { callURL, callMessage, isMobileCall } from "./call.js";
+import CallWindow, { callRoom, fillURL, callMessage, isMobileCall } from "./call.js";
 import { setUploadHost } from "./previews.js";
 import NetworkForm from "./network-form.js";
 import AuthForm from "./auth-form.js";
@@ -2345,20 +2345,23 @@ export default class App extends Component {
 			return;
 		}
 		let isChannel = buf.type === BufferType.CHANNEL;
-		let url;
+		let room;
 		if (this.state.call && this.state.call.server === buf.server && this.state.call.name === buf.name) {
-			url = this.state.call.url;
+			room = this.state.call.room;
 		} else {
 			if (this.state.call && !window.confirm(`Leave the call in ${this.state.call.name}?`)) {
 				return;
 			}
-			url = callURL(config, buf, isChannel);
+			room = callRoom(buf, isChannel);
 		}
+		// url is posted for everyone; embedUrl (may carry {nick}) is what we open.
+		let url = fillURL(config.url, room, client.nick);
+		let openURL = config.embedUrl ? fillURL(config.embedUrl, room, client.nick) : url;
 		if (isMobileCall()) {
-			window.open(url, "_blank", "noopener");
+			window.open(openURL, "_blank", "noopener");
 			this.setState({ call: null });
 		} else {
-			this.setState({ call: { server: buf.server, name: buf.name, url } });
+			this.setState({ call: { server: buf.server, name: buf.name, room, url: openURL } });
 		}
 		this.privmsg(buf.name, callMessage(config, client.nick, url));
 	}

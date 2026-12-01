@@ -50,9 +50,10 @@
 		"reuseHours": 24
 	},
 
-	"_call": "Voice/video calls on a conference server such as Galène. The Call button (joined channels, and private chats unless queries is false) posts message as plain text and opens the room: floating window on desktop, new tab on phones. {room} = channel name (lowercase, # removed) or a random pm-<id> for private calls. The server must allow being framed by the webchat.",
+	"_call": "Voice/video calls on a conference server (MiroTalk SFU, Galène...). The Call button (joined channels, and private chats unless queries is false) posts message as plain text with url, and opens embedUrl (url if unset): floating window on desktop, new tab on phones. {room} = channel name (lowercase, # removed) or a random pm-<id> for private calls; {nick} = caller's nick (use it in embedUrl only). The server must allow being framed by the webchat. Galène: url https://galene.example.org/group/public/{room}/ and no embedUrl.",
 	"call": {
-		"url": "https://galene.example.org/group/public/{room}/",
+		"url": "https://sfu.example.org/join/{room}",
+		"embedUrl": "https://sfu.example.org/join?room={room}&name={nick}&audio=1&video=0&screen=0&notify=0",
 		"message": "{nick} started a call: {url}",
 		"queries": true
 	},
