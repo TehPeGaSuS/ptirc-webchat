@@ -7,3 +7,7 @@ node_modules
 
 /extras/filehost/files/*
 !/extras/filehost/files/.gitkeep
+/extras/avatar/files/*
+!/extras/avatar/files/.gitkeep
+/extras/avatar/data/
+/extras/avatar/keys/

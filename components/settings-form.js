@@ -1,5 +1,6 @@
 import { html, Component } from "../lib/index.js";
 import { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
+import Avatar from "./avatar.js";
 
 const THEMES = [
 	["auto", "Auto (Cloud / Cloud Ash, follows system)"],
@@ -42,6 +43,61 @@ export default class SettingsForm extends Component {
 	handleSubmit(event) {
 		event.preventDefault();
 		this.props.onClose();
+	}
+
+	async handleAvatarFile(event) {
+		let file = event.target.files && event.target.files[0];
+		event.target.value = "";
+		if (!file) {
+			return;
+		}
+		this.setState({ avatarStatus: "Uploading…", avatarError: false });
+		try {
+			await this.props.avatar.onUpload(file);
+			this.setState({ avatarStatus: "Avatar updated.", avatarError: false });
+		} catch (err) {
+			this.setState({ avatarStatus: err.message, avatarError: true });
+		}
+	}
+
+	avatarRow() {
+		let av = this.props.avatar;
+		if (!av) {
+			return null;
+		}
+		let hint = av.account
+			? `Kept for your account ${av.account}, in any client that shows avatars.`
+			: "You're not logged in: this browser re-sends it each time you connect.";
+		return html`
+			<h3 class="settings-section">Profile</h3>
+			<div class="setting-row avatar-setting">
+				<span class="setting-text">
+					<span class="setting-label">Avatar</span>
+					<span class="setting-hint">${hint} JPEG, PNG, GIF or WebP; cropped to a square.</span>
+					${this.state.avatarStatus ? html`
+						<span class="setting-hint${this.state.avatarError ? " error-text" : ""}" role="status">${this.state.avatarStatus}</span>
+					` : null}
+				</span>
+				<span class="avatar-setting-controls">
+					<${Avatar} nick=${av.nick} user=${av.user}/>
+					<input
+						type="file"
+						accept="image/jpeg,image/png,image/gif,image/webp"
+						hidden
+						ref=${(el) => (this.avatarInput = el)}
+						onInput=${(e) => e.stopPropagation()}
+						onChange=${(e) => this.handleAvatarFile(e)}
+					/>
+					<button type="button" onClick=${() => this.avatarInput && this.avatarInput.click()}>Change…</button>
+					${av.user && av.user.avatar ? html`
+						<button type="button" onClick=${() => {
+							av.onRemove();
+							this.setState({ avatarStatus: "Avatar removed.", avatarError: false });
+						}}>Remove</button>
+					` : null}
+				</span>
+			</div>
+		`;
 	}
 
 	registerProtocol() {
@@ -117,6 +173,7 @@ export default class SettingsForm extends Component {
 
 		return html`
 			<form class="settings-form" onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
+				${this.avatarRow()}
 				<h3 class="settings-section">Display</h3>
 				${this.select("theme", "Theme", null, THEMES, st.theme || "auto")}
 				${this.select("density", "Layout", "Compact: nick and message in columns. Extended: avatars, nick above the message.", [

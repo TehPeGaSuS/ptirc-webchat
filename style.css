@@ -2760,3 +2760,17 @@ select.radio-station option {
 	touch-action: none;
 	background: linear-gradient(135deg, transparent 50%, var(--expander-border) 50%);
 }
+
+/* Settings → Profile → Avatar: preview always shown, whatever the density */
+.avatar-setting-controls {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	flex: 0 0 auto;
+}
+.avatar-setting-controls .avatar {
+	display: inline-flex;
+	width: 3rem;
+	height: 3rem;
+	font-size: 1.4rem;
+}

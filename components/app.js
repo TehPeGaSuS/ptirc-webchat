@@ -1488,6 +1488,8 @@ export default class App extends Component {
 		case "770": // RPL_METADATASUBOK
 		case "771": // RPL_METADATAUNSUBOK
 		case "772": // RPL_METADATASUBS
+		case "766": // ERR_NOMATCHINGKEY
+		case "768": // ERR_KEYNOTSET (our GET avatar when there's none)
 		case "774": // ERR_METADATASYNCLATER (retried by itself)
 			// Ignore these
 			return [];
@@ -1538,7 +1540,12 @@ export default class App extends Component {
 			// notifications once subscribed (ircv3 draft/metadata).
 			if (client.caps.enabled.has("draft/metadata")) {
 				client.send({ command: "METADATA", params: ["*", "SUB", "avatar"] });
+				this.restoreOwnAvatar(serverID);
 			}
+			break;
+		case "METADATA":
+		case "761":
+			this.touchOwnAvatar(serverID, msg);
 			break;
 		case "774": // ERR_METADATASYNCLATER <target> [<retry-after>]: too much at once
 			target = msg.params[1];
@@ -2360,6 +2367,111 @@ export default class App extends Component {
 		});
 	}
 
+	// --- Own avatar (config "avatars".url: extras/avatar) ---
+
+	avatarStoreKey(serverID) {
+		let client = this.clients.get(serverID);
+		return "avatar:" + (client ? client.params.url : "");
+	}
+
+	// Registered users get theirs back from the server's metadata database,
+	// so just ask for it (the reply also lets us touch it). Guests have no
+	// account to keep it: re-send the one this browser remembers.
+	restoreOwnAvatar(serverID) {
+		let client = this.clients.get(serverID);
+		let server = this.state.servers.get(serverID);
+		if (server && server.account) {
+			client.send({ command: "METADATA", params: ["*", "GET", "avatar"] });
+			return;
+		}
+		let url = localStorage.getItem(this.avatarStoreKey(serverID));
+		if (url) {
+			client.send({ command: "METADATA", params: ["*", "SET", "avatar", url] });
+		}
+	}
+
+	// Our own avatar on our avatar host: tell it the file is still in use
+	// (unused ones are purged), once per URL per page load.
+	touchOwnAvatar(serverID, msg) {
+		let cfg = this.config.avatars;
+		let client = this.clients.get(serverID);
+		if (!cfg || !cfg.url || !client) {
+			return;
+		}
+		let p = msg.command === "761" ? msg.params.slice(1) : msg.params;
+		let url = p[3];
+		if (p[1] !== "avatar" || !url || !client.isMyNick(p[0])) {
+			return;
+		}
+		this.touchedAvatars = this.touchedAvatars || new Set();
+		if (this.touchedAvatars.has(url)) {
+			return;
+		}
+		this.touchedAvatars.add(url);
+		let form = new FormData();
+		form.append("touch", url);
+		fetch(cfg.url, { method: "POST", body: form }).catch(() => {});
+	}
+
+	async uploadAvatar(serverID, file) {
+		let cfg = this.config.avatars;
+		let client = this.clients.get(serverID);
+		if (!cfg || !cfg.url || !client) {
+			throw new Error("Avatars aren't set up on this webchat");
+		}
+		if (!client.caps.enabled.has("draft/metadata")) {
+			throw new Error("This IRC server doesn't support avatars (no metadata)");
+		}
+		let form = new FormData();
+		form.append("file", file, file.name);
+		// With extjwt the avatar host can tie the picture to our account
+		// (one file, replaced on change); without, it still works.
+		let token = await client.extjwt();
+		if (token) {
+			form.append("token", token);
+		}
+		let resp = await fetch(cfg.url, { method: "POST", body: form });
+		let text = (await resp.text()).trim();
+		if (!resp.ok) {
+			throw new Error(text.split("\n")[0].slice(0, 200) || `Avatar upload failed (HTTP ${resp.status})`);
+		}
+		let url = text.split(/\s+/)[0];
+		if (!/^https:\/\//.test(url)) {
+			throw new Error("The avatar host returned no URL");
+		}
+		client.send({ command: "METADATA", params: ["*", "SET", "avatar", url] });
+		this.touchedAvatars = this.touchedAvatars || new Set();
+		this.touchedAvatars.add(url);
+		localStorage.setItem(this.avatarStoreKey(serverID), url);
+		return url;
+	}
+
+	// What the Settings dialog needs for the Avatar row, or null to hide it.
+	avatarSettingsProps() {
+		let cfg = this.config.avatars;
+		let serverID = State.getActiveServerID(this.state);
+		let client = this.clients.get(serverID);
+		if (!cfg || !cfg.url || !client || !client.caps.enabled.has("draft/metadata")) {
+			return null;
+		}
+		let server = this.state.servers.get(serverID);
+		return {
+			nick: client.nick,
+			user: server ? server.users.get(client.nick) : null,
+			account: server ? server.account : null,
+			onUpload: (file) => this.uploadAvatar(serverID, file),
+			onRemove: () => this.removeAvatar(serverID),
+		};
+	}
+
+	removeAvatar(serverID) {
+		let client = this.clients.get(serverID);
+		if (client) {
+			client.send({ command: "METADATA", params: ["*", "SET", "avatar"] });
+		}
+		localStorage.removeItem(this.avatarStoreKey(serverID));
+	}
+
 	// Announce a call with a plain text message and open the room: floating
 	// window on desktop, new tab on phones (opened synchronously in the click
 	// handler so popup blockers allow it).
@@ -3060,6 +3172,7 @@ export default class App extends Component {
 						settings=${this.state.settings}
 						showProtocolHandler=${dialogData.showProtocolHandler}
 						hasFilehost=${dialogData.hasFilehost}
+						avatar=${this.avatarSettingsProps()}
 						ignores=${this.state.ignores}
 						onUnignore=${this.removeIgnore}
 						onChange=${this.handleSettingsChange}

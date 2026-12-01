@@ -146,6 +146,7 @@ join/open the channel.
 
 ```json
 "avatars": {
+	"url": "/avatar",
 	"allow": ["/a/"],
 	"irccloud": true,
 	"gravatar": false
@@ -158,6 +159,11 @@ from the IRCv3 `draft/metadata` key `avatar`, so the IRC server needs a
 metadata module (for UnrealIRCd: third/ircv3-metadata, plus
 ircv3-metadata-db to keep them per account).
 
+- `url`: the avatar host users upload to, which turns on Settings → Profile →
+  Avatar. The repo ships one in `extras/avatar/` (see its README); with
+  UnrealIRCd's `extjwt` it keeps one picture per account. Needs the server's
+  metadata support; without `url`, people can still set one from other
+  clients if it's on an allowed prefix.
 - `allow`: URL prefixes an avatar may come from, usually your own avatar host.
   Anything else is ignored: any IRC client can set `avatar` to any URL,
   including a tracking image that logs the IP of everyone who sees it. Empty
