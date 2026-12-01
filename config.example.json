@@ -50,6 +50,13 @@
 		"reuseHours": 24
 	},
 
+	"_call": "Voice/video calls on a conference server such as Galène. The Call button (joined channels, and private chats unless queries is false) posts message as plain text and opens the room: floating window on desktop, new tab on phones. {room} = channel name (lowercase, # removed) or a random pm-<id> for private calls. The server must allow being framed by the webchat.",
+	"call": {
+		"url": "https://galene.example.org/group/public/{room}/",
+		"message": "{nick} started a call: {url}",
+		"queries": true
+	},
+
 	"_radio": "Sidebar player. nowPlaying (optional, polled every 15 s): AzuraCast /api/nowplaying/<station>, Icecast status-json.xsl, JSON with title(+artist), or plain text; needs CORS. channels (optional): clickable channel links under the player.",
 	"radio": {
 		"volume": 0.5,

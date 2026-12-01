@@ -167,6 +167,32 @@ host must send `Access-Control-Allow-Origin` for the webchat's origin. Links on
 that host count as uploads for previews ("Embed uploaded files"), not as
 third-party media. A server offering soju FILEHOST takes precedence.
 
+## Calls
+
+```json
+"call": {
+	"url": "https://galene.example.org/group/public/{room}/",
+	"message": "{nick} started a call: {url}",
+	"queries": true
+}
+```
+
+Adds a **Call** button to joined channels and, unless `queries` is `false`,
+to private chats. Clicking it posts `message` as a plain text message (so
+every IRC client can follow the link) and opens the room: in a floating
+window on desktop (drag the title bar, resize from the corner, minimize keeps
+the call going, ↗ moves it to a new tab), in a new tab on phones.
+
+`{room}` is the channel name in lowercase without the `#`, with other
+characters turned into `-`, so everyone in a channel lands in the same room.
+Private calls get a random `pm-<id>` room nobody can guess. Pressing Call again
+in the same conversation re-posts the link to the current call.
+
+The conference server must allow being shown in a frame: no
+`X-Frame-Options`, and no `frame-ancestors` that leaves out the webchat's
+origin. `index.html` allows `https:` frames for this. Galène works as is;
+its `auto-subgroups` group option creates the rooms on demand.
+
 ## Leave confirmation
 
 While connected, refreshing or closing the tab makes the browser ask "Leave

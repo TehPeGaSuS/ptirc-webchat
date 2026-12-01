@@ -18,6 +18,7 @@ import JoinForm from "./join-form.js";
 import Help from "./help.js";
 import { applyBranding, Logo } from "./branding.js";
 import Radio from "./radio.js";
+import CallWindow, { callURL, callMessage, isMobileCall } from "./call.js";
 import { setUploadHost } from "./previews.js";
 import NetworkForm from "./network-form.js";
 import AuthForm from "./auth-form.js";
@@ -314,6 +315,7 @@ export default class App extends Component {
 			memberList: false,
 		},
 		collapsedNetworks: new Set(),
+		call: null,
 	};
 	debug = !isProduction();
 	config = { ...baseConfig };
@@ -2333,6 +2335,34 @@ export default class App extends Component {
 		});
 	}
 
+	// Announce a call with a plain text message and open the room: floating
+	// window on desktop, new tab on phones (opened synchronously in the click
+	// handler so popup blockers allow it).
+	startCall(buf) {
+		let config = this.config.call;
+		let client = this.clients.get(buf.server);
+		if (!config || !config.url || !client) {
+			return;
+		}
+		let isChannel = buf.type === BufferType.CHANNEL;
+		let url;
+		if (this.state.call && this.state.call.server === buf.server && this.state.call.name === buf.name) {
+			url = this.state.call.url;
+		} else {
+			if (this.state.call && !window.confirm(`Leave the call in ${this.state.call.name}?`)) {
+				return;
+			}
+			url = callURL(config, buf, isChannel);
+		}
+		if (isMobileCall()) {
+			window.open(url, "_blank", "noopener");
+			this.setState({ call: null });
+		} else {
+			this.setState({ call: { server: buf.server, name: buf.name, url } });
+		}
+		this.privmsg(buf.name, callMessage(config, client.nick, url));
+	}
+
 	handleJoinClick(buf) {
 		switch (buf.type) {
 		case BufferType.SERVER:
@@ -2854,6 +2884,8 @@ export default class App extends Component {
 						onChannelClick=${this.handleChannelClick}
 						onClose=${() => this.confirmClose(activeBuffer) && this.close(activeBuffer)}
 						onJoin=${() => this.handleJoinClick(activeBuffer)}
+						onCall=${this.config.call && this.config.call.url ? () => this.startCall(activeBuffer) : null}
+						callQueries=${!this.config.call || this.config.call.queries !== false}
 						onReconnect=${() => this.reconnect()}
 						onAddNetwork=${this.handleAddNetworkClick}
 						onManageNetwork=${() => this.handleManageNetworkClick(activeBuffer.server)}
@@ -3177,6 +3209,14 @@ export default class App extends Component {
 				nickPrefix=${composerNickPrefix}
 				userModes=${activeServer ? activeServer.userModes : ""}
 			/>
+			${this.state.call ? html`
+				<${CallWindow}
+					key=${this.state.call.url}
+					title=${this.state.call.name}
+					url=${this.state.call.url}
+					onClose=${() => this.setState({ call: null })}
+				/>
+			` : null}
 			${dialog}
 			${error}
 		`;

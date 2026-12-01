@@ -154,6 +154,13 @@ export default function BufferHeader(props) {
 	`;
 
 	let description = null, actions = [];
+	let callButton = html`
+		<button
+			key="call"
+			title="Start a call and post its link here"
+			onClick=${props.onCall}
+		>Call</button>
+	`;
 	// Per-conversation display options (notifications, events, embeds...).
 	let displayOptionsButton = html`
 		<button
@@ -256,6 +263,9 @@ export default function BufferHeader(props) {
 			description = formatMessage(props.buffer.topic, props.onChannelClick);
 		}
 		if (props.buffer.joined) {
+			if (props.onCall) {
+				actions.push(callButton);
+			}
 			actions.push(html`
 				<button
 					key="part"
@@ -337,6 +347,9 @@ export default function BufferHeader(props) {
 			description = html`<${NickStatus} status=${status}/> ${realname} ${details}`;
 		}
 
+		if (props.onCall && props.callQueries && fullyConnected) {
+			actions.push(callButton);
+		}
 		actions.push(html`
 			<button
 				key="close"
