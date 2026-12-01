@@ -2774,3 +2774,6 @@ select.radio-station option {
 	height: 3rem;
 	font-size: 1.4rem;
 }
+.avatar-setting .avatar-link a {
+	word-break: break-all;
+}

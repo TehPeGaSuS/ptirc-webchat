@@ -1481,6 +1481,9 @@ export default class App extends Component {
 		case "BOUNCER":
 		case "MARKREAD":
 		case "REDACT":
+			// Ignore these
+			return [];
+		case "EXTJWT": // token for avatar uploads
 		case "METADATA":
 		case "760": // RPL_WHOISKEYVALUE
 		case "761": // RPL_KEYVALUE
@@ -1491,8 +1494,9 @@ export default class App extends Component {
 		case "766": // ERR_NOMATCHINGKEY
 		case "768": // ERR_KEYNOTSET (our GET avatar when there's none)
 		case "774": // ERR_METADATASYNCLATER (retried by itself)
-			// Ignore these
-			return [];
+			// The webchat's own requests stay quiet; ones typed with /quote
+			// show in the server buffer.
+			return client.showRawRepliesUntil > Date.now() ? [SERVER_BUFFER] : [];
 		default: {
 			// Numerics about a channel/nick we have open go there, so an
 			// error shows where the user typed.

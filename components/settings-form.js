@@ -74,6 +74,11 @@ export default class SettingsForm extends Component {
 				<span class="setting-text">
 					<span class="setting-label">Avatar</span>
 					<span class="setting-hint">${hint} JPEG, PNG, GIF or WebP; cropped to a square.</span>
+					${av.user && av.user.avatar ? html`
+						<span class="setting-hint avatar-link">
+							<a href=${av.user.avatar} target="_blank" rel="noopener noreferrer">${av.user.avatar.replace(/^https?:\/\//, "").replace(/\?.*$/, "")}</a>
+						</span>
+					` : null}
 					${this.state.avatarStatus ? html`
 						<span class="setting-hint${this.state.avatarError ? " error-text" : ""}" role="status">${this.state.avatarStatus}</span>
 					` : null}

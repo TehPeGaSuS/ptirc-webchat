@@ -389,7 +389,13 @@ const commands = [
 			} catch (err) {
 				throw new Error("Failed to parse IRC command", { cause: err });
 			}
-			getActiveClient(app).send(msg);
+			let client = getActiveClient(app);
+			// Replies to the webchat's own METADATA/EXTJWT requests are hidden;
+			// show them for a few seconds when the user asked by hand.
+			if (msg.command === "METADATA" || msg.command === "EXTJWT") {
+				client.showRawRepliesUntil = Date.now() + 5000;
+			}
+			client.send(msg);
 		},
 	},
 	{
