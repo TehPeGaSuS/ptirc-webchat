@@ -134,6 +134,16 @@ for 2 hours), or it may hand out links to files already deleted.
 scripts. The examples assume the repo is at `/var/www/ptirc-webchat` with
 the built webchat in `dist/`.
 
+**Keep the repo out of any other site's web root.** The lockdown for `/f/`
+below lives in the webchat's vhost and only applies to requests for that
+site. If the repo sits where another site serves it (Debian's default site
+serves `/var/www/html`), the same `files/` folder is reachable there without
+it, and an uploaded `.php` file would run. Use a path like
+`/var/www/ptirc-webchat`, or put the `files/` `<Directory>` block in global
+config (e.g. `/etc/apache2/conf-available/filehost.conf` + `a2enconf
+filehost`) so it applies to every site. `apache2ctl -S` lists what serves
+what.
+
 ### Apache
 
 ```apache
