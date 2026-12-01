@@ -142,11 +142,23 @@ polled every 15 s: Icecast `status-json.xsl` (matched by mount), AzuraCast
 must allow CORS from the webchat's origin. `channels` are clickable links that
 join/open the channel.
 
-## External file uploads
+## File uploads
 
 Without soju's `soju.im/FILEHOST`, uploads (button, drag & drop, pasted files,
-"upload long paste as a text file") can go to a plain multipart file host such
-as single_php_filehost:
+"upload long paste as a text file") go to a plain multipart file host. The
+repo ships one in `extras/filehost/` (single_php_filehost, set up for this
+webchat): serve it on the webchat's own domain and the config is just
+
+```json
+"upload": {
+	"url": "/upload",
+	"filesUrl": "/f/",
+	"reuseHours": 1.5
+}
+```
+
+See [extras/filehost/README.md](../extras/filehost/README.md) for the PHP,
+Apache/nginx and cron setup. Any other compatible host works too:
 
 ```json
 "upload": {
@@ -158,14 +170,22 @@ as single_php_filehost:
 }
 ```
 
-`reuseHours` (default 24, `0` = off): uploading a file this browser already
-uploaded within that time reuses the earlier link instead of uploading a
-duplicate (matched by SHA-256, remembered in localStorage).
+- `maxSizeMB`: files bigger than this are refused before uploading. When left
+  out, the webchat asks the host (`<url>?limits`, which the bundled filehost
+  answers); hosts that don't answer get no check.
+- `filesUrl` (default `url`): where uploaded files are served, when that's not
+  under the upload URL. Links there count as uploads for previews ("Embed
+  uploaded files"), not as third-party media.
+- `reuseHours` (default 24, `0` = off): uploading a file this browser already
+  uploaded within that time reuses the earlier link instead of uploading a
+  duplicate (matched by SHA-256, remembered in localStorage). Keep it below the
+  host's retention time.
 
-The response must be the file URL as plain text (or a `Location` header). The
-host must send `Access-Control-Allow-Origin` for the webchat's origin. Links on
-that host count as uploads for previews ("Embed uploaded files"), not as
-third-party media. A server offering soju FILEHOST takes precedence.
+The response must be the file URL as plain text (or a `Location` header). A
+short plain-text error from the host (e.g. "File too large: the limit is 10
+MiB") is shown to the user. A host on another domain must send
+`Access-Control-Allow-Origin` for the webchat's origin. A server offering soju
+FILEHOST takes precedence.
 
 ## Calls
 

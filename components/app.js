@@ -525,7 +525,9 @@ export default class App extends Component {
 		this.config = config;
 		applyBranding(config.branding);
 		if (config.upload && typeof config.upload.url === "string") {
-			setUploadHost(config.upload.url);
+			// filesUrl: where uploaded files are served when that differs
+			// from the upload endpoint (bundled filehost: /upload vs /f/)
+			setUploadHost(config.upload.filesUrl || config.upload.url);
 		}
 		this.baseTitle = document.title;
 

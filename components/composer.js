@@ -42,6 +42,21 @@ function encodeContentDisposition(filename) {
 // Messages that would go out as more than this many IRC lines ask first.
 const LONG_MESSAGE_LINES = 3;
 
+// Upload limit announced by the host (bundled filehost: GET <url>?limits →
+// {"maxSizeMB": 10}), so files are refused before uploading. Asked once;
+// hosts without it just answer something else and we skip the check.
+let serverLimits = new Map();
+function serverMaxMB(url) {
+	if (!serverLimits.has(url)) {
+		let u = new URL(url, window.location.href);
+		u.searchParams.set("limits", "");
+		serverLimits.set(url, fetch(u).then((r) => r.ok ? r.json() : null).then((j) => {
+			return j && typeof j.maxSizeMB === "number" ? j.maxSizeMB : null;
+		}).catch(() => null));
+	}
+	return serverLimits.get(url);
+}
+
 export default class Composer extends Component {
 	state = {
 		text: "",
@@ -550,7 +565,7 @@ export default class Composer extends Component {
 	// soju's own FILEHOST wins when the server offers it.
 	async uploadExternal(file, signal) {
 		let cfg = this.props.upload;
-		let maxMB = typeof cfg.maxSizeMB === "number" ? cfg.maxSizeMB : null;
+		let maxMB = typeof cfg.maxSizeMB === "number" ? cfg.maxSizeMB : await serverMaxMB(cfg.url);
 		if (maxMB && file.size > maxMB * 1024 * 1024) {
 			throw new Error(`${file.name} is bigger than the ${maxMB} MB upload limit`);
 		}
@@ -563,11 +578,17 @@ export default class Composer extends Component {
 		let form = new FormData();
 		form.append(cfg.field || "file", file, file.name);
 		let resp = await fetch(cfg.url, { method: "POST", body: form, signal });
-		if (resp.status === 413) {
-			throw new Error(`${file.name} is bigger than the upload service accepts`);
-		}
 		if (!resp.ok) {
-			throw new Error(`upload service error (HTTP ${resp.status})`);
+			// The bundled filehost explains itself ("File too large: the
+			// limit is 10 MiB"); show that when it's short plain text.
+			let detail = "";
+			if ((resp.headers.get("Content-Type") || "").startsWith("text/plain")) {
+				detail = (await resp.text()).trim().split("\n")[0].slice(0, 200);
+			}
+			if (resp.status === 413) {
+				throw new Error(`${file.name}: ${detail || "bigger than the upload service accepts"}`);
+			}
+			throw new Error(detail || `upload service error (HTTP ${resp.status})`);
 		}
 		let loc = resp.headers.get("Location");
 		let text = (await resp.text()).trim();

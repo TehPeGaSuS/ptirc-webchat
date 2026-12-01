@@ -4,3 +4,6 @@ node_modules
 .parcel-cache
 /dist
 /emoji-data.json
+
+/extras/filehost/files/*
+!/extras/filehost/files/.gitkeep
