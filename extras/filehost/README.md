@@ -64,22 +64,50 @@ the same value, and keep the webchat's `reuseHours` below it.
 
 ## PHP limits
 
-PHP's own limits must be at least `MAX_FILESIZE`, or uploads stop earlier:
+PHP's defaults (2 MB uploads, 8 MB requests, 30–60 s) are too low. `index.php`
+checks four php.ini settings against its own `MAX_FILESIZE` (10 MiB) and
+`UPLOAD_TIMEOUT` (300 s, how long one upload may take):
 
-```ini
-upload_max_filesize = 10M
-post_max_size = 11M
-```
+| php.ini | Must be at least | Suggested |
+|---|---|---|
+| `upload_max_filesize` | `MAX_FILESIZE` | `10M` |
+| `post_max_size` | `MAX_FILESIZE` (a little more for the form data) | `11M` |
+| `max_input_time` | `UPLOAD_TIMEOUT` | `300` |
+| `max_execution_time` | `UPLOAD_TIMEOUT` | `300` |
 
-Check with:
+If you raise `MAX_FILESIZE` or `UPLOAD_TIMEOUT`, raise these with them.
 
-```
-php index.php check
-```
+Where to set them, for the web server's PHP (not the command line's):
 
-The info page (`https://chat.example.org/upload`) shows the same warnings.
-The command line and the web server can use different php.ini files, so
-trust the page.
+- **PHP-FPM**: a drop-in such as `/etc/php/8.4/fpm/conf.d/99-filehost.ini`
+  (version in the path varies), then restart PHP-FPM:
+
+  ```ini
+  upload_max_filesize = 10M
+  post_max_size = 11M
+  max_input_time = 300
+  max_execution_time = 300
+  ```
+
+- **Apache with mod_php**: the same file under `/etc/php/8.4/apache2/conf.d/`,
+  or only for the uploader, in the vhost:
+
+  ```apache
+  <Files "index.php">
+      php_admin_value upload_max_filesize 10M
+      php_admin_value post_max_size 11M
+      php_admin_value max_input_time 300
+      php_admin_value max_execution_time 300
+  </Files>
+  ```
+
+- **nginx**: also raise `client_max_body_size` (see below), or nginx refuses
+  the upload before PHP sees it.
+
+Check with the info page, `https://chat.example.org/upload`: it lists every
+setting that's too low. `php index.php check` does the same in a terminal,
+but the command line usually reads a different php.ini than the web server,
+so trust the page.
 
 ## Cleanup
 
