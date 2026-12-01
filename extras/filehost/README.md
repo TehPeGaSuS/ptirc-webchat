@@ -101,13 +101,21 @@ Where to set them, for the web server's PHP (not the command line's):
   </Files>
   ```
 
+- Or edit `php.ini` directly: `/etc/php/<version>/fpm/php.ini` (PHP-FPM) or
+  `/etc/php/<version>/apache2/php.ini` (mod_php) on Debian/Ubuntu. Other
+  distros differ; a PHP page running `phpinfo()` shows "Loaded Configuration
+  File". A drop-in survives package upgrades better.
+
 - **nginx**: also raise `client_max_body_size` (see below), or nginx refuses
   the upload before PHP sees it.
 
 Check with the info page, `https://chat.example.org/upload`: it lists every
-setting that's too low. `php index.php check` does the same in a terminal,
-but the command line usually reads a different php.ini than the web server,
-so trust the page.
+setting that's too low.
+
+The command line's `/etc/php/<version>/cli/php.ini` doesn't need changing:
+from cron, `purge` only deletes files and has no time limit. `php index.php
+check` reads that file too, so its warnings can be ignored when the info page
+shows none.
 
 ## Cleanup
 
