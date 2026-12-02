@@ -570,7 +570,9 @@ export const State = {
 
 						who.offline = false;
 
-						users.set(who.nick, who);
+						// Merge: WHO doesn't carry everything (e.g. the avatar
+						// from METADATA, which can arrive before the WHO reply).
+						users.set(who.nick, { ...users.get(who.nick), ...who });
 					}
 					return { users };
 				});
