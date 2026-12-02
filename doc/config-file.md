@@ -164,6 +164,9 @@ ircv3-metadata-db to keep them per account).
   UnrealIRCd's `extjwt` it keeps one picture per account. Needs the server's
   metadata support; without `url`, people can still set one from other
   clients if it's on an allowed prefix.
+- `jwtService`: the name of an UnrealIRCd `extjwt` `service` block to ask
+  tokens from (`EXTJWT * <name>`), so the avatar host gets tokens signed
+  with a key only it trusts. Leave out to use the default `extjwt` key.
 - `allow`: URL prefixes an avatar may come from, usually your own avatar host.
   Anything else is ignored: any IRC client can set `avatar` to any URL,
   including a tracking image that logs the IP of everyone who sees it. Empty

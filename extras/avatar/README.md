@@ -66,6 +66,35 @@ const JWT_KEYS = array(
 );
 ```
 
+#### A key of its own (recommended)
+
+The tokens don't say which service they're for, so the avatar host would
+also accept a token made for any other service signed with the same key.
+Give it a `service` block with its own key, and the webchat asks for that
+one (`EXTJWT * avatar`):
+
+```
+openssl ecparam -genkey -name prime256v1 -noout -out extjwt-avatar.key
+openssl ec -in extjwt-avatar.key -pubout -out extjwt-avatar.pub
+chmod 600 extjwt-avatar.key
+```
+
+```
+extjwt {
+	method "ES256";
+	expire-after 30;
+	key "extjwt.key";
+	service "avatar" {
+		method "ES256";
+		key "extjwt-avatar.key";
+	};
+};
+```
+
+Then put `extjwt-avatar.pub` (not `extjwt.pub`) in `JWT_KEYS`, and in the
+webchat's `config.json` set `"jwtService": "avatar"` in the `avatars` block.
+Nothing changes for the metadata modules.
+
 For HS256 (`method "HS256"; secret "...";` in UnrealIRCd) use
 `'secret:<the same secret>'` instead. `JWT_ISSUERS` can restrict which
 server names (`iss`) are accepted.

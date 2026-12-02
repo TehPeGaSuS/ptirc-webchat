@@ -2431,7 +2431,7 @@ export default class App extends Component {
 		form.append("file", file, file.name);
 		// With extjwt the avatar host can tie the picture to our account
 		// (one file, replaced on change); without, it still works.
-		let token = await client.extjwt();
+		let token = await client.extjwt(typeof cfg.jwtService === "string" ? cfg.jwtService : null);
 		if (token) {
 			form.append("token", token);
 		}
