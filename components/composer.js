@@ -928,13 +928,23 @@ export default class Composer extends Component {
 		this.setState({ text: input.value });
 	}
 
-	insertEmoji(unicode) {
+	// spaced: emoticons are words, so they get a space on each side
+	// (":)" glued to text, or two kaomoji glued together, read badly).
+	insertEmoji(unicode, spaced = false) {
 		let input = this.textInput.current;
 		if (!input) {
 			return;
 		}
 		let start = input.selectionStart ?? input.value.length;
 		let end = input.selectionEnd ?? start;
+		if (spaced) {
+			if (start > 0 && !/\s/.test(input.value[start - 1])) {
+				unicode = " " + unicode;
+			}
+			if (!/^\s/.test(input.value.slice(end))) {
+				unicode += " ";
+			}
+		}
 		input.setRangeText(unicode, start, end, "end");
 		this.setState({ text: input.value });
 	}
@@ -1073,7 +1083,8 @@ export default class Composer extends Component {
 			if (this.state.emojiOpen) {
 				emojiPopup = html`
 					<${EmojiPicker}
-						onPick=${(unicode) => this.insertEmoji(unicode)}
+						onPick=${(unicode, spaced) => this.insertEmoji(unicode, spaced)}
+						onFocusInput=${() => this.textInput.current?.focus()}
 						onClose=${() => {
 							this.setState({ emojiOpen: false });
 							this.textInput.current?.focus();
