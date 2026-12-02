@@ -151,7 +151,7 @@ const commands = [
 		description: "Hide messages from a user (in this browser), or list ignores",
 		execute: (app, args) => {
 			if (args.length === 0) {
-				app.openDialog("ignores");
+				app.handleOpenSettingsClick("ignores");
 				return;
 			}
 			app.addIgnore(args[0]);

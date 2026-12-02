@@ -2222,6 +2222,86 @@ html[data-no-mode-symbols] #buffer .nick-with-mode .membership {
 .settings-form .settings-short {
 	max-width: 12em;
 }
+/* Panes: section list on the left, one section on the right. */
+.dialog .dialog-body:has(.settings-form) {
+	max-width: 780px;
+}
+.settings-form .settings-panes {
+	display: grid;
+	grid-template-columns: 11em minmax(0, 1fr);
+	gap: 20px;
+	align-items: start;
+}
+.settings-form .settings-nav {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	position: sticky;
+	top: 0;
+}
+.settings-form .settings-nav button {
+	text-align: left;
+	padding: 8px 10px;
+	border: none;
+	border-radius: 6px;
+	background: none;
+	color: var(--main-color);
+	font-weight: 400;
+	cursor: pointer;
+}
+.settings-form .settings-nav button:hover {
+	background: color-mix(in srgb, var(--main-color) 8%, transparent);
+}
+.settings-form .settings-nav button.active {
+	color: var(--button-color);
+	background: var(--button-background);
+}
+.settings-form .settings-pane {
+	min-height: 22em;
+}
+.settings-form .settings-pane-header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+.settings-form .settings-pane-header h3 {
+	margin: 0;
+	font-size: 1.1em;
+}
+.settings-form .settings-back {
+	display: none;
+	font-size: 1.4em;
+	line-height: 1;
+	padding: 2px 10px;
+}
+@media (max-width: 640px) {
+	.settings-form .settings-panes {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.settings-form .settings-nav {
+		position: static;
+	}
+	.settings-form .settings-nav button {
+		padding: 12px;
+		border-bottom: 1px solid color-mix(in srgb, var(--main-color) 10%, transparent);
+		border-radius: 0;
+	}
+	.settings-form .settings-nav button.active {
+		color: var(--main-color);
+		background: none;
+	}
+	.settings-form:not(.pane-open) .settings-pane,
+	.settings-form.pane-open .settings-nav {
+		display: none;
+	}
+	.settings-form .settings-back {
+		display: inline-block;
+	}
+	.settings-form .settings-pane {
+		min-height: 0;
+	}
+}
 .settings-form .settings-buttons {
 	display: flex;
 	justify-content: space-between;
@@ -2711,7 +2791,7 @@ select.radio-station option {
 .ignore-dialog .ignore-list code {
 	overflow-wrap: anywhere;
 }
-.ignore-add, .settings-form .ignore-summary {
+.ignore-add {
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -2719,9 +2799,6 @@ select.radio-station option {
 .ignore-add input {
 	flex: 1;
 	min-width: 0;
-}
-.settings-form .ignore-summary {
-	justify-content: space-between;
 }
 
 /* MAP / INFO / STATS output keeps its column alignment */

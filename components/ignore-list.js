@@ -1,7 +1,7 @@
 import { html, Component } from "../lib/index.js";
 
-// "Ignored users" dialog: the masks ignored in this browser, with Remove
-// buttons and a field to add one. Opened by /ignore and from Settings.
+// Settings → Ignored users: the masks ignored in this browser, with Remove
+// buttons and a field to add one. /ignore with no arguments opens it.
 export default class IgnoreList extends Component {
 	state = { mask: "" };
 
@@ -11,7 +11,9 @@ export default class IgnoreList extends Component {
 	}
 
 	handleSubmit(event) {
-		event.preventDefault();
+		if (event) {
+			event.preventDefault();
+		}
 		let mask = this.state.mask.trim();
 		if (!mask) {
 			return;
@@ -41,19 +43,20 @@ export default class IgnoreList extends Component {
 						`)}
 					</ul>
 				`}
-				<form class="ignore-add" onSubmit=${this.handleSubmit}>
+				<div class="ignore-add">
 					<input
 						type="text"
 						placeholder="nick or nick!user@host"
 						aria-label="Nick or mask to ignore"
 						value=${this.state.mask}
 						onInput=${(event) => this.setState({ mask: event.target.value })}
+						onKeyDown=${(event) => event.key === "Enter" && this.handleSubmit(event)}
 						autocapitalize="off"
 						autocorrect="off"
 						spellcheck="false"
 					/>
-					<button type="submit" disabled=${!this.state.mask.trim()}>Ignore</button>
-				</form>
+					<button type="button" disabled=${!this.state.mask.trim()} onClick=${this.handleSubmit}>Ignore</button>
+				</div>
 			</div>
 		`;
 	}
