@@ -1,6 +1,6 @@
 import { html, Component } from "../lib/index.js";
 import { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
-import Avatar from "./avatar.js";
+import Avatar, { isAllowedAvatar } from "./avatar.js";
 import IgnoreList from "./ignore-list.js";
 
 const THEMES = [
@@ -100,7 +100,7 @@ export default class SettingsForm extends Component {
 				<span class="setting-text">
 					<span class="setting-label">Avatar</span>
 					<span class="setting-hint">${hint} JPEG, PNG, GIF or WebP; cropped to a square.</span>
-					${av.user && av.user.avatar ? html`
+					${av.user && isAllowedAvatar(av.user.avatar) ? html`
 						<span class="setting-hint avatar-link">
 							<a href=${av.user.avatar} target="_blank" rel="noopener noreferrer">${av.user.avatar.replace(/^https?:\/\//, "").replace(/\?.*$/, "")}</a>
 						</span>

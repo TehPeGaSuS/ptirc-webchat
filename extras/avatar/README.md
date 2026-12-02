@@ -82,7 +82,7 @@ At the top of `index.php`:
 | `PER_HOUR` | `10` | uploads per hour per account (or IP) |
 | `JWT_KEYS` | empty | see above |
 | `REQUIRE_TOKEN` | `false` | logged-in accounts only |
-| `CLIENT_IP_HEADER` | `null` | e.g. `'HTTP_CF_CONNECTING_IP'` behind Cloudflare, or every user shares Cloudflare's rate limit |
+| `CLIENT_IP_HEADER` | `null` | e.g. `'HTTP_CF_CONNECTING_IP'` behind Cloudflare, or every user shares Cloudflare's rate limit. Only set it if the server accepts web traffic from Cloudflare alone: anyone reaching it directly can fake the header and skip the rate limit |
 | `CORS_ORIGIN` | `null` | if the webchat is on another domain |
 
 "Used" means the webchat touched it: it does so whenever its user connects
@@ -131,6 +131,12 @@ Alias /a/ /var/www/ptirc-webchat/extras/avatar/files/
     php_admin_flag engine off
     RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar
     RemoveType .php .phtml .phar
+    # Debian's PHP setup (mod_php and PHP-FPM alike) runs *.php through a
+    # global <FilesMatch> SetHandler, which RemoveHandler doesn't undo.
+    # A <Files> block here comes later in the merge and switches it off.
+    <Files "*">
+        SetHandler none
+    </Files>
     <FilesMatch "^\.">
         Require all denied
     </FilesMatch>

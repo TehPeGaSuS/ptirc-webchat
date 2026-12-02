@@ -39,6 +39,12 @@ function findMedia(text, filehost) {
 		} catch {
 			base = null;
 		}
+		// A server's FILEHOST covering a whole origin, or not https, would
+		// make every link there an "upload", loaded without the third-party
+		// preview setting.
+		if (base && (base.pathname === "/" || (base.protocol !== "https:" && base.origin !== window.location.origin))) {
+			base = null;
+		}
 	}
 	let out = [];
 	for (let match of linkifyjs.find(stripANSI(text))) {

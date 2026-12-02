@@ -71,20 +71,27 @@ const failed = new Set();
 
 const IRCCLOUD_IDENT = /^~?[us]id(\d+)$/;
 
+// An avatar URL from METADATA that we're willing to load, link to or ask
+// our avatar host about: https and under one of config.avatars.allow.
+export function isAllowedAvatar(value) {
+	if (typeof value !== "string") {
+		return false;
+	}
+	let url;
+	try {
+		url = new URL(value);
+	} catch {
+		return false;
+	}
+	return url.protocol === "https:" && config.allow.some((p) => url.href.startsWith(p));
+}
+
 export function avatarURL(user) {
 	if (!user) {
 		return null;
 	}
-	if (typeof user.avatar === "string") {
-		let url;
-		try {
-			url = new URL(user.avatar);
-		} catch {
-			url = null;
-		}
-		if (url && url.protocol === "https:" && config.allow.some((p) => url.href.startsWith(p))) {
-			return url.href;
-		}
+	if (isAllowedAvatar(user.avatar)) {
+		return new URL(user.avatar).href;
 	}
 	if (config.irccloud && user.username) {
 		let m = user.username.match(IRCCLOUD_IDENT);

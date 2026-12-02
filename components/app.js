@@ -18,7 +18,7 @@ import JoinForm from "./join-form.js";
 import Help from "./help.js";
 import { applyBranding, Logo } from "./branding.js";
 import Radio from "./radio.js";
-import { setAvatarConfig } from "./avatar.js";
+import { setAvatarConfig, isAllowedAvatar } from "./avatar.js";
 import CallWindow, { callRoom, fillURL, callMessage, isMobileCall } from "./call.js";
 import { setUploadHost } from "./previews.js";
 import NetworkForm from "./network-form.js";
@@ -2404,7 +2404,8 @@ export default class App extends Component {
 		}
 		let p = msg.command === "761" ? msg.params.slice(1) : msg.params;
 		let url = p[3];
-		if (p[1] !== "avatar" || !url || !client.isMyNick(p[0])) {
+		// only our own avatar host's files: the value comes from the server
+		if (p[1] !== "avatar" || !isAllowedAvatar(url) || !client.isMyNick(p[0])) {
 			return;
 		}
 		this.touchedAvatars = this.touchedAvatars || new Set();

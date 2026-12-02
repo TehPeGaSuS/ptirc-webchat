@@ -10,7 +10,7 @@ class CONFIG
     const DECAY_EXP = 1; //high values penalise larger files more; no effect when MIN_FILEAGE == MAX_FILEAGE (recommended, see README)
 
     const UPLOAD_TIMEOUT = 5*60; //max. time an upload can take before it times out
-    const MIN_ID_LENGTH = 3; //min. length of the random file ID
+    const MIN_ID_LENGTH = 8; //min. length of the random file ID (3 = ~262k names, guessable within the retention time)
     const MAX_ID_LENGTH = 24; //max. length of the random file ID, set to MIN_ID_LENGTH to disable
     const STORE_PATH = __DIR__ . '/files/'; //directory to store uploaded files in
     const LOG_PATH = null; //path to log uploads + resulting links to
@@ -175,6 +175,13 @@ function store_file(string $name, string $tmpfile, bool $keep_name = false, bool
         $ext = ext_by_finfo($tmpfile);
     }
     $ext = substr($ext, 0, CONFIG::MAX_EXT_LEN);
+    // Never store a name the web server might run: Apache with PHP-FPM or
+    // mod_php hands *.php etc. to PHP through a global SetHandler, which
+    // the files/ lockdown can't always undo. Such files become .txt.
+    if (preg_match('/^(php\d*|pht|phtml|phar|phps|shtml|cgi|pl|py|sh|asp|aspx|jsp|htaccess)$/i', $ext))
+    {
+        $ext = 'txt';
+    }
     $tries_per_len=3; //try random names a few times before upping the length
 
     $id_length=CONFIG::MIN_ID_LENGTH;
@@ -185,6 +192,8 @@ function store_file(string $name, string $tmpfile, bool $keep_name = false, bool
     $sanitised_noext = null;
     if ($keep_name){
         $sanitised_noext = preg_replace('/[^\p{L}\p{N}._-]/u', '_', pathinfo($name, PATHINFO_FILENAME));
+        // no leading dot: dotfiles are hidden from downloads and from purge
+        $sanitised_noext = ltrim($sanitised_noext, '.');
     }
     if (empty($sanitised_noext)){
         $keep_name = false;
@@ -364,7 +373,8 @@ function format_age(float $days) : string
 // use it, how to upload, etc.
 function print_index() : void
 {
-    $site_url = CONFIG::SCRIPT_URL();
+    // HTML-escaped: the URL comes from the request (Host, path)
+    $site_url = htmlspecialchars(CONFIG::SCRIPT_URL(), ENT_QUOTES);
     $sharex_url = $site_url.'?sharex';
     $hupl_url = $site_url.'?hupl';
     $decay = CONFIG::DECAY_EXP;

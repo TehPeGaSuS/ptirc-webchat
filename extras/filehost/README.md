@@ -164,6 +164,12 @@ Alias /f/ /var/www/ptirc-webchat/extras/filehost/files/
     php_admin_flag engine off
     RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phar
     RemoveType .php .phtml .phar
+    # Debian's PHP setup (mod_php and PHP-FPM alike) runs *.php through a
+    # global <FilesMatch> SetHandler, which RemoveHandler doesn't undo.
+    # A <Files> block here comes later in the merge and switches it off.
+    <Files "*">
+        SetHandler none
+    </Files>
     <FilesMatch "^\.">
         Require all denied
     </FilesMatch>
@@ -173,8 +179,10 @@ Alias /f/ /var/www/ptirc-webchat/extras/filehost/files/
 ```
 
 Needs `mod_alias` and `mod_headers`. With PHP-FPM instead of mod_php, drop
-the `php_admin_flag` line; the `RemoveHandler`/`RemoveType` lines and the
-fact that `/f/` isn't routed to FPM keep scripts from running.
+the `php_admin_flag` line (it's a mod_php directive); keep the `<Files "*">
+SetHandler none` block, that's what stops FPM. On top of that, the uploader
+itself stores `.php`, `.phtml`, `.phar`, `.cgi`, `.sh` and similar uploads as
+`.txt`, so no runnable name ever lands in `files/`.
 
 ### nginx
 

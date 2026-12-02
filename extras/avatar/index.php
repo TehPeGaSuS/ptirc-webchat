@@ -19,7 +19,7 @@ class CONFIG
     const SIZE = 256;                 // px, square
     const QUALITY = 85;               // WebP quality 0-100
     const MAX_INPUT_MB = 5;           // biggest image accepted
-    const MAX_PIXELS = 40000000;      // refuse bigger images (decompression bombs)
+    const MAX_PIXELS = 16000000;      // refuse bigger images (decompression bombs); GD needs ~4 bytes/pixel, ~2x during EXIF rotation, so memory_limit must cover ~128M
     const KEEP_DAYS = 90;             // delete avatars not used (touched) for this long
     const PER_HOUR = 10;              // uploads per hour per account, or per IP without one
 
