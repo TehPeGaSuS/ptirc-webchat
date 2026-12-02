@@ -41,10 +41,11 @@
 		"source": "https://github.com/TehPeGaSuS/ptirc-webchat"
 	},
 
-	"_avatars": "Pictures from the IRCv3 metadata key avatar (server needs a metadata module). url: avatar host users upload to (bundled: extras/avatar, see its README), turns on Settings > Profile > Avatar. allow: URL prefixes avatars may come from (others ignored: any client can set any URL, e.g. a tracking image). irccloud: show IRCCloud users' own avatars from their uid/sid ident; ONLY if the network kills fake uid/sid idents (see doc/config-file.md). gravatar: Gravatar of an email address in the realname (viewers' browsers contact gravatar.com).",
+	"_avatars": "Pictures from the IRCv3 metadata key avatar (server needs a metadata module). url: avatar host users upload to (bundled: extras/avatar, see its README), turns on Settings > Profile > Avatar. jwtService: UnrealIRCd extjwt service block to ask tokens from (EXTJWT * <name>), signed with a key only the avatar host trusts; omit to use the default extjwt key (see extras/avatar/README.md). allow: URL prefixes avatars may come from (others ignored: any client can set any URL, e.g. a tracking image). irccloud: show IRCCloud users' own avatars from their uid/sid ident; ONLY if the network kills fake uid/sid idents (see doc/config-file.md). gravatar: Gravatar of an email address in the realname (viewers' browsers contact gravatar.com).",
 	"avatars": {
 		"url": "/avatar",
 		"allow": ["/a/"],
+		"jwtService": "avatar",
 		"irccloud": false,
 		"gravatar": false
 	},
