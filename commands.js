@@ -498,6 +498,33 @@ const commands = [
 		},
 	},
 	{
+		// WeeChat's /wi and /wii aliases
+		name: "wi",
+		usage: "<nick>",
+		description: "Short for /whois",
+		execute: (app, args) => {
+			let nick = args[0];
+			if (!nick) {
+				throw new Error("Missing nick");
+			}
+			getActiveClient(app).send({ command: "WHOIS", params: [nick] });
+			markServerBufferUnread(app);
+		},
+	},
+	{
+		name: "wii",
+		usage: "<nick>",
+		description: "Retrieve information about a user, including idle time (asks their server)",
+		execute: (app, args) => {
+			let nick = args[0];
+			if (!nick) {
+				throw new Error("Missing nick");
+			}
+			getActiveClient(app).send({ command: "WHOIS", params: [nick, nick] });
+			markServerBufferUnread(app);
+		},
+	},
+	{
 		name: "whowas",
 		usage: "<nick> [count]",
 		description: "Retrieve information about an offline user",
