@@ -430,6 +430,14 @@ button.danger:hover {
 	border-left: 1px solid var(--sidebar-background);
 }
 
+/* Fixed on desktop: sized to its content, the column grew and shrank with
+ * whatever long name was in the list. Long names are cut with an ellipsis. */
+@media (min-width: 641px) {
+	#buffer-list {
+		width: 200px;
+	}
+}
+
 @media (max-width: 640px) {
 	#buffer-list ul {
 		width: 0px;

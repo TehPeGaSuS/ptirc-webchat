@@ -1752,7 +1752,7 @@ export default class App extends Component {
 			});
 			break;
 		default:
-			if (irc.isError(msg.command) && msg.command !== irc.ERR_NOMOTD) {
+			if (irc.isError(msg.command) && msg.command !== irc.ERR_NOMOTD && !msg.internal) {
 				let description = describeNumeric(msg) || msg.params[msg.params.length - 1];
 				this.showError(description);
 			}
