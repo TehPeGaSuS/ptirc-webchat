@@ -23,6 +23,7 @@ import CallWindow, { callRoom, fillURL, callMessage, isMobileCall } from "./call
 import { setUploadHost } from "./previews.js";
 import NetworkForm from "./network-form.js";
 import AuthForm from "./auth-form.js";
+import IgnoreList from "./ignore-list.js";
 import RegisterForm from "./register-form.js";
 import VerifyForm from "./verify-form.js";
 import SettingsForm from "./settings-form.js";
@@ -3094,6 +3095,17 @@ export default class App extends Component {
 				</>
 			`;
 			break;
+		case "ignores":
+			dialog = html`
+				<${Dialog} title="Ignored users" onDismiss=${this.dismissDialog}>
+					<${IgnoreList}
+						ignores=${this.state.ignores}
+						onIgnore=${(mask) => this.addIgnore(mask)}
+						onUnignore=${this.removeIgnore}
+					/>
+				</>
+			`;
+			break;
 		case "help":
 			dialog = html`
 				<${Dialog} title="Help" onDismiss=${this.dismissDialog}>
@@ -3178,7 +3190,7 @@ export default class App extends Component {
 						hasFilehost=${dialogData.hasFilehost}
 						avatar=${this.avatarSettingsProps()}
 						ignores=${this.state.ignores}
-						onUnignore=${this.removeIgnore}
+						onManageIgnores=${() => this.openDialog("ignores")}
 						onChange=${this.handleSettingsChange}
 						onDisconnect=${this.handleSettingsDisconnect}
 						onClose=${this.dismissDialog}

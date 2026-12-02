@@ -5,6 +5,7 @@ import { EmojiButton, EmojiPicker, hasFinePointer } from "./emoji.js";
 const UPLOAD_CACHE_KEY = "ptirc_upload_cache";
 import formatMessage from "../lib/format.js";
 import splitMessage from "../lib/split.js";
+import commands from "../commands.js";
 
 const uploadIcon = html`
 	<svg width="1em" height="1em" viewBox="0 0 24 24"
@@ -268,6 +269,10 @@ export default class Composer extends Component {
 	updateSuggestions(input) {
 		let text = input.value;
 		let caret = input.selectionStart;
+		if (input.selectionEnd === caret && text.startsWith("/") && !text.startsWith("//")) {
+			this.updateCommandSuggestions(text, caret);
+			return;
+		}
 		if (input.selectionEnd !== caret || text.startsWith("/") || !this.props.matchNicks) {
 			this.setState({ suggest: null });
 			return;
@@ -290,6 +295,30 @@ export default class Composer extends Component {
 			items = [];
 		}
 		this.setState({ suggest: items.length > 0 ? { items, index: 0, start, end: caret } : null });
+	}
+
+	// Commands: while typing the name, a list of matching commands with
+	// their parameters; once it's typed, a hint with its parameters.
+	updateCommandSuggestions(text, caret) {
+		let space = text.search(/\s/);
+		if (space === -1 || caret <= space) {
+			let query = text.slice(1, caret).toLowerCase();
+			let items = [...commands.values()]
+				.filter((cmd) => cmd.name.startsWith(query))
+				// exact match first, then commands before aliases, shortest first
+				.sort((a, b) => (b.name === query) - (a.name === query) ||
+					Boolean(a.alias) - Boolean(b.alias) ||
+					a.name.length - b.name.length ||
+					a.name.localeCompare(b.name))
+				.slice(0, 8);
+			if (items.length === 1 && items[0].name === query) {
+				items = [];
+			}
+			this.setState({ suggest: items.length > 0 ? { kind: "command", items, index: 0, start: 0, end: space === -1 ? text.length : space } : null });
+			return;
+		}
+		let cmd = commands.get(text.slice(1, space).toLowerCase());
+		this.setState({ suggest: cmd && cmd.usage ? { kind: "hint", items: [cmd], index: -1 } : null });
 	}
 
 	// Long press (touch) on the empty input opens this buffer's input
@@ -332,8 +361,16 @@ export default class Composer extends Component {
 	}
 
 	acceptSuggestion(nick) {
-		let { start, end } = this.state.suggest;
+		let { start, end, kind } = this.state.suggest;
 		let text = this.state.text;
+		if (kind === "command") {
+			let rest = text.slice(end).replace(/^\s+/, "");
+			let insert = "/" + nick.name + " ";
+			this.pendingCaret = insert.length;
+			this.setState({ text: insert + rest, suggest: nick.usage ? { kind: "hint", items: [nick], index: -1 } : null });
+			this.textInput.current?.focus();
+			return;
+		}
 		let insert = nick + (start === 0 ? ": " : " ");
 		let next = text.slice(0, start) + insert + text.slice(end).replace(/^ /, "");
 		this.pendingCaret = start + insert.length;
@@ -417,7 +454,12 @@ export default class Composer extends Component {
 			}
 		}
 		let suggest = this.state.suggest;
-		if (suggest) {
+		if (suggest && suggest.kind === "hint") {
+			if (event.key === "Escape") {
+				this.setState({ suggest: null });
+				return;
+			}
+		} else if (suggest) {
 			let n = suggest.items.length;
 			if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 				event.preventDefault();
@@ -1062,20 +1104,48 @@ export default class Composer extends Component {
 
 		let suggestions = null;
 		if (this.state.suggest) {
-			let { items, index } = this.state.suggest;
-			suggestions = html`
-				<ul class="composer-suggest" role="listbox" aria-label="Nick suggestions">
-					${items.map((nick, i) => html`
-						<li
-							role="option"
-							aria-selected=${i === index}
-							class=${i === index ? "selected" : ""}
-							onMouseDown=${(event) => event.preventDefault()}
-							onClick=${() => this.acceptSuggestion(nick)}
-						>${nick}</li>
-					`)}
-				</ul>
-			`;
+			let { items, index, kind } = this.state.suggest;
+			const usage = (cmd) => html`<strong>/${cmd.name}</strong>${cmd.usage ? " " + cmd.usage : ""}`;
+			if (kind === "hint") {
+				let cmd = items[0];
+				suggestions = html`
+					<div class="composer-suggest composer-command-hint" role="status">
+						<code>${usage(cmd)}</code>
+						<span class="composer-command-desc">${cmd.description}</span>
+					</div>
+				`;
+			} else if (kind === "command") {
+				suggestions = html`
+					<ul class="composer-suggest composer-commands" role="listbox" aria-label="Commands">
+						${items.map((cmd, i) => html`
+							<li
+								role="option"
+								aria-selected=${i === index}
+								class=${i === index ? "selected" : ""}
+								onMouseDown=${(event) => event.preventDefault()}
+								onClick=${() => this.acceptSuggestion(cmd)}
+							>
+								<code>${usage(cmd)}</code>
+								<span class="composer-command-desc">${cmd.description}</span>
+							</li>
+						`)}
+					</ul>
+				`;
+			} else {
+				suggestions = html`
+					<ul class="composer-suggest" role="listbox" aria-label="Nick suggestions">
+						${items.map((nick, i) => html`
+							<li
+								role="option"
+								aria-selected=${i === index}
+								class=${i === index ? "selected" : ""}
+								onMouseDown=${(event) => event.preventDefault()}
+								onClick=${() => this.acceptSuggestion(nick)}
+							>${nick}</li>
+						`)}
+					</ul>
+				`;
+			}
 		}
 
 		let historyPopup = null;

@@ -42,8 +42,17 @@ function KeyBindingsHelp() {
 }
 
 function CommandsHelp() {
-	let l = [...commands.keys()].map((name) => {
+	// Aliases are listed with their command, not on their own.
+	let aliases = new Map();
+	for (let cmd of commands.values()) {
+		if (cmd.alias) {
+			aliases.set(cmd.alias, [...(aliases.get(cmd.alias) || []), "/" + cmd.name]);
+		}
+	}
+	let names = [...commands.keys()].filter((name) => !commands.get(name).alias).sort();
+	let l = names.map((name) => {
 		let cmd = commands.get(name);
+		let also = aliases.get(name);
 
 		let usage = [html`<strong>/${name}</strong>`];
 		if (cmd.usage) {
@@ -52,7 +61,7 @@ function CommandsHelp() {
 
 		return html`
 			<dt><code>${usage}</code></dt>
-			<dd>${cmd.description}</dd>
+			<dd>${cmd.description}${also ? ` (also ${also.join(", ")})` : ""}</dd>
 		`;
 	});
 

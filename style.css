@@ -1807,6 +1807,23 @@ html[data-no-unread-counts] #buffer-list li:not(.unread-highlight) .unread-badge
 		padding: 11px 12px;
 	}
 }
+.composer-commands li, .composer-command-hint {
+	display: flex;
+	align-items: baseline;
+	gap: 12px;
+}
+.composer-command-hint {
+	padding: 6px 10px;
+}
+.composer-command-desc {
+	opacity: 0.7;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.composer-commands li.selected .composer-command-desc,
+.composer-commands li:hover .composer-command-desc {
+	opacity: 0.9;
+}
 .settings-short {
 	max-width: 10em;
 }
@@ -2675,17 +2692,36 @@ select.radio-station option {
 	text-decoration: line-through;
 	opacity: 0.6;
 }
-.settings-form .ignore-list {
+.ignore-dialog .ignore-list {
 	list-style: none;
 	margin: 0;
 	padding: 0;
 }
-.settings-form .ignore-list li {
+.ignore-dialog .ignore-list li {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
 	padding: 2px 0;
+}
+
+.ignore-dialog .ignore-list {
+	margin-bottom: 12px;
+}
+.ignore-dialog .ignore-list code {
+	overflow-wrap: anywhere;
+}
+.ignore-add, .settings-form .ignore-summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.ignore-add input {
+	flex: 1;
+	min-width: 0;
+}
+.settings-form .ignore-summary {
+	justify-content: space-between;
 }
 
 /* MAP / INFO / STATS output keeps its column alignment */

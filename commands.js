@@ -151,7 +151,7 @@ const commands = [
 		description: "Hide messages from a user (in this browser), or list ignores",
 		execute: (app, args) => {
 			if (args.length === 0) {
-				app.handleOpenSettingsClick();
+				app.openDialog("ignores");
 				return;
 			}
 			app.addIgnore(args[0]);
@@ -236,7 +236,6 @@ const commands = [
 			});
 		},
 	},
-	{ ...join, name: "j" },
 	join,
 	kick,
 	{
@@ -498,20 +497,7 @@ const commands = [
 		},
 	},
 	{
-		// WeeChat's /wi and /wii aliases
-		name: "wi",
-		usage: "<nick>",
-		description: "Short for /whois",
-		execute: (app, args) => {
-			let nick = args[0];
-			if (!nick) {
-				throw new Error("Missing nick");
-			}
-			getActiveClient(app).send({ command: "WHOIS", params: [nick] });
-			markServerBufferUnread(app);
-		},
-	},
-	{
+		// WeeChat's /wii
 		name: "wii",
 		usage: "<nick>",
 		description: "Retrieve information about a user, including idle time (asks their server)",
@@ -546,5 +532,41 @@ const commands = [
 		},
 	},
 ];
+
+// WeeChat's default aliases that make sense here (alias-config.c), plus
+// /j. They show in /help and the command popup as "Alias for /...".
+const aliases = [
+	["bye", "quit"],
+	["exit", "quit"],
+	["signoff", "quit"],
+	["ig", "ignore"],
+	["j", "join"],
+	["k", "kick"],
+	["kb", "kickban"],
+	["leave", "part"],
+	["m", "msg"],
+	["q", "query"],
+	["t", "topic"],
+	["ub", "unban"],
+	["w", "who"],
+	["wi", "whois"],
+	["ww", "whowas"],
+];
+
+for (let [name, target] of aliases) {
+	let cmd = commands.find((c) => c.name === target);
+	commands.push({ ...cmd, name, description: `Alias for /${target}`, alias: target });
+}
+
+// /umode <modes>: WeeChat's "mode $nick"
+commands.push({
+	name: "umode",
+	usage: "<modes>",
+	description: "Set your own user modes",
+	execute: (app, args) => {
+		let client = getActiveClient(app);
+		client.send({ command: "MODE", params: [client.nick, ...args] });
+	},
+});
 
 export default new Map(commands.map((cmd) => [cmd.name, cmd]));
