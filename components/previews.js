@@ -101,8 +101,17 @@ function Preview({ item }) {
 
 // Links the user asked to preview from the link menu, even with the
 // third-party previews setting off ("preview on demand").
+// Links whose preview the user closed with its [x] (TheLounge style),
+// for this session; "Show preview" in the link menu brings them back.
 const forced = new Set();
+const hidden = new Set();
 const forcedListeners = new Set();
+
+function notify() {
+	for (let listener of forcedListeners) {
+		listener();
+	}
+}
 
 export function isMediaLink(href) {
 	try {
@@ -114,10 +123,17 @@ export function isMediaLink(href) {
 }
 
 export function forcePreview(href) {
-	forced.add(new URL(href).href);
-	for (let listener of forcedListeners) {
-		listener();
-	}
+	href = new URL(href).href;
+	hidden.delete(href);
+	forced.add(href);
+	notify();
+}
+
+export function hidePreview(href) {
+	href = new URL(href).href;
+	forced.delete(href);
+	hidden.add(href);
+	notify();
 }
 
 // Inline previews under a message. Each kind is only rendered (and so
@@ -127,7 +143,7 @@ export default class Previews extends Component {
 	constructor(props) {
 		super(props);
 		this.handleForced = () => {
-			if (this.items && this.items.some((item) => forced.has(item.href))) {
+			if (this.items && this.items.length > 0) {
 				this.forceUpdate();
 			}
 		};
@@ -150,13 +166,29 @@ export default class Previews extends Component {
 		return html`
 			<${SettingsContext.Consumer}>
 				${(settings) => {
-					let shown = items.filter((item) => forced.has(item.href) || (settings.previews !== false && (item.uploaded
+					let allowed = (item) => settings.previews !== false && (item.uploaded
 						? settings.previewUploads !== false
-						: settings.previewThirdParty === true)));
+						: settings.previewThirdParty === true);
+					let shown = items.filter((item) => !hidden.has(item.href) && (forced.has(item.href) || allowed(item)));
 					if (shown.length === 0) {
 						return null;
 					}
-					return html`<div class="previews">${shown.map((item) => html`<${Preview} item=${item}/>`)}</div>`;
+					return html`
+						<div class="previews">
+							${shown.map((item) => html`
+								<div class="preview-wrap" key=${item.href}>
+									<${Preview} item=${item}/>
+									<button
+										type="button"
+										class="preview-close"
+										title="Hide preview"
+										aria-label="Hide preview"
+										onClick=${() => hidePreview(item.href)}
+									>×</button>
+								</div>
+							`)}
+						</div>
+					`;
 				}}
 			</>
 		`;

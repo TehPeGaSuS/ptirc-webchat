@@ -22,7 +22,7 @@ import { applyBranding, Logo } from "./branding.js";
 import Radio from "./radio.js";
 import { setAvatarConfig, isAllowedAvatar } from "./avatar.js";
 import CallWindow, { callRoom, fillURL, callMessage, isMobileCall } from "./call.js";
-import { setUploadHost, forcePreview, isMediaLink } from "./previews.js";
+import { setUploadHost, forcePreview, hidePreview, isMediaLink } from "./previews.js";
 import NetworkForm from "./network-form.js";
 import AuthForm from "./auth-form.js";
 import RegisterForm from "./register-form.js";
@@ -2016,7 +2016,7 @@ export default class App extends Component {
 		} else if (inLog && this.state.activeBuffer !== null) {
 			menu = this.bufferMenu(this.state.activeBuffer);
 			if (menu) {
-				menu.items.unshift(["search", "Search…"], null);
+				menu.items.unshift(...this.logMenuItems(), null);
 			}
 		}
 		if (!menu) {
@@ -2069,8 +2069,8 @@ export default class App extends Component {
 		let items = [["open", "Open link"], ["copy", "Copy link"]];
 		let line = el.closest(".logline");
 		let shown = line && Array.from(line.querySelectorAll(".previews [src]")).some((m) => m.src === href);
-		if (isMediaLink(href) && !shown) {
-			items.push(["preview", "Show preview"]);
+		if (isMediaLink(href)) {
+			items.push(shown ? ["hide-preview", "Hide preview"] : ["preview", "Show preview"]);
 		}
 		return {
 			items,
@@ -2085,9 +2085,53 @@ export default class App extends Component {
 				case "preview":
 					forcePreview(href);
 					break;
+				case "hide-preview":
+					hidePreview(href);
+					break;
 				}
 			},
 		};
+	}
+
+	// Extra items for a right-click on empty space in the message area.
+	logMenuItems() {
+		let buf = this.state.buffers.get(this.state.activeBuffer);
+		let items = [["search", "Search…"]];
+		if (document.querySelector("#buffer .unread-separator")) {
+			items.push(["jump-unread", "Jump to first unread"]);
+		}
+		let log = document.getElementById("buffer");
+		if (log && log.scrollHeight - log.scrollTop - log.clientHeight > 40) {
+			items.push(["jump-bottom", "Jump to the bottom"]);
+		}
+		let client = buf && this.clients.get(buf.server);
+		if (buf && buf.type !== BufferType.SERVER && client
+			&& client.caps.enabled.has("draft/chathistory") && client.caps.enabled.has("server-time")
+			&& !this.endOfHistory.get(buf.id)) {
+			items.push(["load-older", "Load older messages"]);
+		}
+		items.push(null, ["save", "Save text…"], ["clear", "Clear window"]);
+		return items;
+	}
+
+	// The loaded lines as plain text, as shown ("[time] <nick> text").
+	saveBufferText(buf) {
+		// innerText skips what's hidden, so hide the UI bits while reading
+		document.documentElement.classList.add("saving-text");
+		let lines = Array.from(document.querySelectorAll("#buffer .logline-list > :not(.unread-separator)"), (el) => {
+			return el.innerText.replace(/\s*\n\s*/g, " ").trim();
+		}).filter(Boolean);
+		document.documentElement.classList.remove("saving-text");
+		let blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
+		let a = document.createElement("a");
+		a.href = URL.createObjectURL(blob);
+		let day = new Date().toISOString().slice(0, 10);
+		a.download = `${buf.name.replace(/[^\p{L}\p{N}#._-]+/gu, "_")}-${day}.txt`;
+		a.style.display = "none";
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+		setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 	}
 
 	openSearch() {
@@ -2148,6 +2192,24 @@ export default class App extends Component {
 		switch (action) {
 		case "search":
 			this.openSearch();
+			break;
+		case "jump-unread":
+			document.querySelector("#buffer .unread-separator")?.scrollIntoView({ block: "center" });
+			break;
+		case "jump-bottom": {
+			let log = document.getElementById("buffer");
+			log.scrollTop = log.scrollHeight;
+			break;
+		}
+		case "load-older":
+			this.handleBufferScrollTop();
+			break;
+		case "save":
+			this.saveBufferText(buf);
+			break;
+		case "clear":
+			// Only the screen: the server's history is untouched.
+			this.setState((state) => State.updateBuffer(state, buf.id, { messages: [] }));
 			break;
 		case "read":
 			this.markBufferAsRead(buf.id);

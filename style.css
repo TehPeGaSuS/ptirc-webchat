@@ -3130,3 +3130,50 @@ select.radio-station option {
 	background-color: #ff9800;
 	color: black;
 }
+
+/* [x] on a preview (TheLounge style): shown on hover, always on touch */
+#buffer .preview-wrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	max-width: 100%;
+}
+#buffer .preview-close {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.6);
+	color: white;
+	font-size: 16px;
+	line-height: 22px;
+	text-align: center;
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity 0.15s;
+}
+#buffer .preview-wrap:hover .preview-close,
+#buffer .preview-close:focus-visible {
+	opacity: 1;
+}
+@media (hover: none) {
+	#buffer .preview-close {
+		opacity: 0.85;
+	}
+}
+/* audio is too short for an overlay: the [x] sits beside it */
+#buffer .preview-wrap:has(audio) .preview-close {
+	position: static;
+	flex: 0 0 auto;
+	background: transparent;
+	color: inherit;
+	opacity: 0.6;
+}
+html.saving-text #buffer :is(.previews, .avatar) {
+	display: none !important;
+}
