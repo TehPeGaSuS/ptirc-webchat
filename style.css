@@ -3066,3 +3066,9 @@ select.radio-station option {
 	border: 0;
 	border-top: 1px solid var(--expander-background, #b5b5b5);
 }
+
+/* Sender no longer in the channel (WeeChat's chat_nick_offline) */
+#buffer .nick-with-mode.offline .nick {
+	color: var(--nick-offline-color, #8a8a8a);
+	opacity: 0.75;
+}

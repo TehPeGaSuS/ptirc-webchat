@@ -93,6 +93,24 @@ function Realname({ nick }) {
 	`;
 }
 
+// The channel's member map (null outside channels), for the same reason:
+// a sender's mode symbol and presence change after their lines are drawn.
+const MembersContext = createContext(null);
+
+// Nick with its current mode symbol; greyed with "offline" when the
+// sender is no longer in the channel (WeeChat's chat_nick_offline).
+function SenderNick({ nick, children }) {
+	return html`
+		<${MembersContext.Consumer}>
+			${(members) => {
+				let membership = members ? members.get(nick) : null;
+				let offline = members !== null && members.size > 0 && !members.has(nick);
+				return html`<span class="nick-with-mode${offline ? " offline" : ""}" title=${offline ? "Not in the channel" : null}>${membership ? html`<${Membership} value=${membership[0]}/>` : null}${children}</span>`;
+			}}
+		</>
+	`;
+}
+
 // The sender's real name, shown greyed after the nick in the extended
 // layout when "Show real names" is on (CSS).
 function realnameOf(server, nick) {
@@ -290,11 +308,7 @@ class LogLine extends Component {
 					`;
 					lineClass += " talk";
 				}
-				// The sender's channel mode symbol (~ & @ % +), like WeeChat
-				// and IRCCloud; it reflects their current membership.
-				let membership = buf.members ? buf.members.get(msg.prefix.name) : null;
-				let modeSymbol = membership ? html`<${Membership} value=${membership[0]}/>` : null;
-				prefix = html`<${Avatar} nick=${msg.prefix.name} user=${server.users.get(msg.prefix.name)}/><span class="nick-caret" aria-hidden="true">${open}</span><span class="nick-with-mode">${modeSymbol}${createNick(msg.prefix.name)}${realnameOf(server, msg.prefix.name)}</span><span class="nick-caret" aria-hidden="true">${close}</span>`;
+				prefix = html`<${Avatar} nick=${msg.prefix.name} user=${server.users.get(msg.prefix.name)}/><span class="nick-caret" aria-hidden="true">${open}</span><${SenderNick} nick=${msg.prefix.name}>${createNick(msg.prefix.name)}${realnameOf(server, msg.prefix.name)}</><span class="nick-caret" aria-hidden="true">${close}</span>`;
 			}
 
 			let allowedPrefixes = server.statusMsg;
@@ -1154,9 +1168,11 @@ export default class Buffer extends Component {
 
 		return html`
 			<${UsersContext.Provider} value=${server ? server.users : null}>
-				<div class="logline-list" role="list">
-					${children}
-				</div>
+				<${MembersContext.Provider} value=${buf.type === BufferType.CHANNEL ? buf.members : null}>
+					<div class="logline-list" role="list">
+						${children}
+					</div>
+				</>
 			</>
 		`;
 	}
