@@ -3177,3 +3177,43 @@ select.radio-station option {
 html.saving-text #buffer :is(.previews, .avatar) {
 	display: none !important;
 }
+
+/* Channel modes panel */
+.channel-modes {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: min(30em, 80vw);
+}
+.channel-modes-flags {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+	gap: 4px 16px;
+}
+.channel-modes-flags label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.channel-modes code {
+	display: inline-block;
+	min-width: 1.2em;
+	text-align: center;
+	opacity: 0.7;
+}
+.channel-modes-arg {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.channel-modes-arg > span {
+	flex: 1 1 14em;
+}
+.channel-modes-arg input {
+	width: 9em;
+}
+.channel-modes-note, .channel-modes-other {
+	margin: 0;
+	opacity: 0.75;
+}

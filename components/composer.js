@@ -928,6 +928,19 @@ export default class Composer extends Component {
 		this.setState({ text: input.value });
 	}
 
+	// Replace the whole input (e.g. "/topic <current topic>" to edit it).
+	setText(text) {
+		let input = this.textInput.current;
+		if (!input) {
+			return;
+		}
+		input.value = text;
+		input.focus();
+		input.setSelectionRange(text.length, text.length);
+		this.setState({ text });
+		this.autoGrow();
+	}
+
 	// "Quote in reply" from the message menu: "> quoted text " at the
 	// start, on one line (an IRC message can't hold line breaks).
 	insertQuote(text) {

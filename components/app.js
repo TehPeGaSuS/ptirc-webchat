@@ -13,6 +13,7 @@ import BufferHeader from "./buffer-header.js";
 import MemberList, { memberActions } from "./member-list.js";
 import ContextMenu from "./context-menu.js";
 import SearchBar from "./search-bar.js";
+import ChannelModes from "./channel-modes.js";
 import ConfirmOpenBuffer from "./confirm-open-buffer.js";
 import ConnectForm from "./connect-form.js";
 import ThemeSwitcher from "./theme-switcher.js";
@@ -330,6 +331,7 @@ export default class App extends Component {
 	buffer = createRef();
 	composer = createRef();
 	searchBar = createRef();
+	quietModeQueries = new Map(); // "server channel" → when the modes panel asked
 	switchToChannel = null;
 	/**
 	 * Parsed irc:// URL to automatically open. The user will be prompted for
@@ -1419,6 +1421,17 @@ export default class App extends Component {
 			return [bufName];
 		case irc.RPL_CHANNELMODEIS:
 		case irc.RPL_CREATIONTIME:
+			// asked by the modes panel: it shows them, the log needn't
+			// (for 10 s, in case a server never sends the 329 that ends it)
+			let quietKey = serverID + " " + msg.params[1].toLowerCase();
+			if (Date.now() - (this.quietModeQueries.get(quietKey) || 0) < 10000) {
+				if (msg.command === irc.RPL_CREATIONTIME) {
+					this.quietModeQueries.delete(quietKey);
+				}
+				return [];
+			}
+			channel = msg.params[1];
+			return [channel];
 		case irc.RPL_INVITELIST:
 		case irc.RPL_ENDOFINVITELIST:
 		case irc.RPL_EXCEPTLIST:
@@ -2011,6 +2024,8 @@ export default class App extends Component {
 			menu = this.nickMenu(nickEl.dataset.nick);
 		} else if (linkEl) {
 			menu = this.linkMenu(linkEl);
+		} else if (event.target.closest("#buffer-header :is(.description, .description-panel)")) {
+			menu = this.topicMenu();
 		} else if (bufEl) {
 			menu = this.bufferMenu(Number(bufEl.dataset.bufferId));
 		} else if (inLog && this.state.activeBuffer !== null) {
@@ -2134,6 +2149,37 @@ export default class App extends Component {
 		setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 	}
 
+	topicMenu() {
+		let buf = this.state.buffers.get(this.state.activeBuffer);
+		if (!buf || buf.type !== BufferType.CHANNEL) {
+			return null;
+		}
+		let client = this.clients.get(buf.server);
+		let mine = (client && buf.members.get(client.nick)) || "";
+		let items = [];
+		if (buf.topic) {
+			items.push(["copy", "Copy topic"]);
+		}
+		// +t (when we know it) needs halfop or more; without +t anyone can
+		let topicLocked = !buf.chanModes || buf.chanModes.has("t");
+		if (!topicLocked || /[~&@%]/.test(mine)) {
+			items.push(["edit", "Edit topic"]);
+		}
+		if (items.length === 0) {
+			return null;
+		}
+		return {
+			items,
+			onSelect: (action) => {
+				if (action === "copy") {
+					navigator.clipboard.writeText(stripANSI(buf.topic)).catch((err) => this.showError("Copy failed: " + err.message));
+				} else {
+					this.composer.current?.setText(`/topic ${buf.topic || ""}`);
+				}
+			},
+		};
+	}
+
 	openSearch() {
 		let id = this.state.activeBuffer;
 		if (id === null || id === undefined) {
@@ -2180,6 +2226,14 @@ export default class App extends Component {
 		}
 		if (buf.type === BufferType.NICK) {
 			items.push(["whois", "Whois"]);
+		}
+		if (buf.type === BufferType.CHANNEL) {
+			items.push(["modes", "Channel modes…"]);
+			// Services' autojoin (NickServ AJOIN), so the channel follows
+			// the account to any client; only when logged in.
+			if (this.state.servers.get(buf.server)?.account) {
+				items.push(["ajoin-add", "Add to account autojoin"], ["ajoin-del", "Remove from account autojoin"]);
+			}
 		}
 		items.push(null);
 		let closeLabel = { [BufferType.CHANNEL]: "Leave channel", [BufferType.NICK]: "Close conversation", [BufferType.SERVER]: "Disconnect" };
@@ -2232,6 +2286,13 @@ export default class App extends Component {
 			break;
 		case "whois":
 			this.clients.get(buf.server)?.send({ command: "WHOIS", params: [buf.name] });
+			break;
+		case "modes":
+			this.openDialog("channel-modes", { id: buf.id });
+			break;
+		case "ajoin-add":
+		case "ajoin-del":
+			this.clients.get(buf.server)?.send({ command: "PRIVMSG", params: ["NickServ", `AJOIN ${action === "ajoin-add" ? "ADD" : "DEL"} ${buf.name}`] });
 			break;
 		case "close":
 			this.handleBufferListClose(buf.id);
@@ -3452,6 +3513,35 @@ export default class App extends Component {
 				</>
 			`;
 			break;
+		case "channel-modes": {
+			let buf = this.state.buffers.get(dialogData.id);
+			let client = buf && this.clients.get(buf.server);
+			if (!client) {
+				break;
+			}
+			let mine = buf.members.get(client.nick) || "";
+			dialog = html`
+				<${Dialog} title=${"Modes of " + buf.name} onDismiss=${this.dismissDialog}>
+					<${ChannelModes}
+						buffer=${buf}
+						chanModes=${client.isupport.chanModes()}
+						canEdit=${/[~&@%]/.test(mine)}
+						onRefresh=${() => {
+							this.quietModeQueries.set(buf.server + " " + buf.name.toLowerCase(), Date.now());
+							client.send({ command: "MODE", params: [buf.name] });
+						}}
+						onMode=${(change, arg) => {
+							let params = [buf.name, change];
+							if (arg) {
+								params.push(arg);
+							}
+							client.send({ command: "MODE", params });
+						}}
+					/>
+				</>
+			`;
+			break;
+		}
 		case "display-options":
 			dialog = html`
 				<${Dialog} title="Display options" onDismiss=${this.dismissDialog}>

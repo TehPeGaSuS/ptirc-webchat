@@ -243,6 +243,26 @@ let lastServerID = 0;
 let lastBufferID = 0;
 let lastMessageKey = 0;
 
+// Channel modes we know of (mode letter → argument or true), from 324
+// and later MODE changes. List and membership modes aren't kept.
+// null until the first 324 (we only ask when the modes panel opens).
+function applyChanModes(current, msg, client) {
+	let [a] = client.isupport.chanModes();
+	let membership = new Set(client.isupport.membershipModes().map((m) => m.mode));
+	let modes = new Map(current);
+	irc.forEachChannelModeUpdate(msg, client.isupport, (mode, add, arg) => {
+		if (a.includes(mode) || membership.has(mode)) {
+			return;
+		}
+		if (add) {
+			modes.set(mode, arg === null || arg === undefined ? true : arg);
+		} else {
+			modes.delete(mode);
+		}
+	});
+	return modes;
+}
+
 // Applies a user mode change like "+iw-x" to a mode letter string.
 function applyUserModes(current, change) {
 	let modes = new Set(current);
@@ -427,6 +447,7 @@ export const State = {
 			topic: null, // if channel
 			hasInitialWho: false, // if channel
 			members: new irc.CaseMapMap(null, client.cm), // if channel
+			chanModes: null, // channel modes, once the modes panel asked for them
 			messages: [],
 			redacted: new Set(),
 			unread: Unread.NONE,
@@ -743,6 +764,7 @@ export const State = {
 
 			return updateBuffer(target, (buf) => {
 				let members = new irc.CaseMapMap(buf.members);
+				let chanModes = buf.chanModes ? applyChanModes(buf.chanModes, msg, client) : buf.chanModes;
 
 				irc.forEachChannelModeUpdate(msg, client.isupport, (mode, add, arg) => {
 					let letter = prefixByMode.get(mode);
@@ -760,8 +782,13 @@ export const State = {
 					members.set(nick, updateMembership(membership, letter, add, client));
 				});
 
-				return { members };
+				return { members, chanModes };
 			});
+		case irc.RPL_CHANNELMODEIS:
+			// <me> <channel> <modes> [args...]: the full set, replacing ours
+			return updateBuffer(msg.params[1], () => ({
+				chanModes: applyChanModes(new Map(), { command: "MODE", params: msg.params.slice(1) }, client),
+			}));
 		case "REDACT":
 			target = msg.params[0];
 			if (client.isMyNick(target)) {
