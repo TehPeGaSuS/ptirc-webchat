@@ -65,6 +65,7 @@ function BufferItem(props) {
 			<a
 				href=${getBufferURL(props.buffer, props.bouncerNetwork)}
 				title=${title}
+				data-buffer-id=${props.buffer.id}
 				onClick=${handleClick}
 				onMouseDown=${handleMouseDown}
 			>${name}<${UnreadBadge} buffer=${props.buffer}/></a>

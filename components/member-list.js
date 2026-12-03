@@ -6,7 +6,7 @@ import * as irc from "../lib/irc.js";
 import { normalizeIgnoreMask } from "../lib/usermask.js";
 
 // Actions offered for a nick; op ones only when we hold the rank.
-function memberActions(nick, membership, myMembership, ignored) {
+export function memberActions(nick, membership, myMembership, ignored) {
 	let items = [
 		["query", "Private message"],
 		["whois", "Whois"],
@@ -22,9 +22,9 @@ function memberActions(nick, membership, myMembership, ignored) {
 			items.push(membership.includes("%") ? ["dehalfop", "Remove halfop"] : ["halfop", "Give halfop"]);
 		}
 		items.push(membership.includes("+") ? ["devoice", "Remove voice"] : ["voice", "Give voice"]);
-		items.push(["kick", "Kick"]);
-		items.push(["ban", "Ban"]);
-		items.push(["kickban", "Kick + ban"]);
+		items.push(["kick", "Kick", true]);
+		items.push(["ban", "Ban", true]);
+		items.push(["kickban", "Kick + ban", true]);
 	}
 	return items;
 }
@@ -150,6 +150,7 @@ class MemberItem extends Component {
 					href=${url}
 					class=${classes.join(" ")}
 					title=${title}
+					data-nick=${this.props.nick}
 					onClick=${this.handleClick}
 				>
 					<${Avatar} nick=${this.props.nick} user=${this.props.user}/>

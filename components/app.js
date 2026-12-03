@@ -10,7 +10,8 @@ import * as oauth2 from "../lib/oauth2.js";
 import Buffer from "./buffer.js";
 import BufferList from "./buffer-list.js";
 import BufferHeader from "./buffer-header.js";
-import MemberList from "./member-list.js";
+import MemberList, { memberActions } from "./member-list.js";
+import ContextMenu from "./context-menu.js";
 import ConfirmOpenBuffer from "./confirm-open-buffer.js";
 import ConnectForm from "./connect-form.js";
 import ThemeSwitcher from "./theme-switcher.js";
@@ -310,6 +311,7 @@ export default class App extends Component {
 		loading: true,
 		dialog: null,
 		dialogData: null,
+		contextMenu: null,
 		error: null,
 		openPanels: {
 			bufferList: false,
@@ -353,6 +355,7 @@ export default class App extends Component {
 		this.handleComposerSubmit = this.handleComposerSubmit.bind(this);
 		this.handleChannelClick = this.handleChannelClick.bind(this);
 		this.handleNickClick = this.handleNickClick.bind(this);
+		this.handleContextMenu = this.handleContextMenu.bind(this);
 		this.autocomplete = this.autocomplete.bind(this);
 		this.handleBufferScrollTop = this.handleBufferScrollTop.bind(this);
 		this.dismissDialog = this.dismissDialog.bind(this);
@@ -1985,6 +1988,99 @@ export default class App extends Component {
 		return this.state.ignores.some((m) => m.toLowerCase() === mask);
 	}
 
+	// Right-click (or long-press) on a nick or a buffer: our own menu.
+	// Shift+right-click still gives the browser's, e.g. to copy a link.
+	handleContextMenu(event) {
+		if (event.shiftKey || !(event.target instanceof Element)) {
+			return;
+		}
+		let nickEl = event.target.closest("#buffer [data-nick], #member-list [data-nick]");
+		let bufEl = event.target.closest("#buffer-list [data-buffer-id]");
+		let menu = null;
+		if (nickEl) {
+			menu = this.nickMenu(nickEl.dataset.nick);
+		} else if (bufEl) {
+			menu = this.bufferMenu(Number(bufEl.dataset.bufferId));
+		}
+		if (!menu) {
+			return;
+		}
+		event.preventDefault();
+		this.setState({ contextMenu: { ...menu, x: event.clientX, y: event.clientY } });
+	}
+
+	nickMenu(nick) {
+		let buf = this.state.buffers.get(this.state.activeBuffer);
+		let client = buf && this.clients.get(buf.server);
+		if (!client || client.isMyNick(nick)) {
+			return null;
+		}
+		let membership = "", myMembership = "";
+		if (buf.type === BufferType.CHANNEL && buf.members.has(nick)) {
+			membership = buf.members.get(nick) || "";
+			myMembership = buf.members.get(client.nick) || "";
+		}
+		return {
+			title: nick,
+			items: memberActions(nick, membership, myMembership, this.isNickIgnored(nick)),
+			onSelect: (action) => this.handleMemberAction(action, nick),
+		};
+	}
+
+	bufferMenu(id) {
+		let buf = this.state.buffers.get(id);
+		if (!buf) {
+			return null;
+		}
+		let items = [];
+		if (buf.unread !== Unread.NONE) {
+			items.push(["read", "Mark as read"]);
+		}
+		if (buf.type !== BufferType.SERVER) {
+			let muted = this.getNotifyLevel(buf.server, buf.name) === "mute";
+			items.push(muted ? ["unmute", "Unmute"] : ["mute", "Mute"]);
+			items.push(["options", "Display options…"]);
+		}
+		if (buf.type === BufferType.NICK) {
+			items.push(["whois", "Whois"]);
+		}
+		items.push(null);
+		let closeLabel = { [BufferType.CHANNEL]: "Leave channel", [BufferType.NICK]: "Close conversation", [BufferType.SERVER]: "Disconnect" };
+		items.push(["close", closeLabel[buf.type] || "Close", true]);
+		let title = buf.type === BufferType.SERVER ? getServerName(this.state.servers.get(buf.server), this.state.bouncerNetworks.get(this.state.servers.get(buf.server)?.bouncerNetID)) : buf.name;
+		return { title, items, onSelect: (action) => this.handleBufferMenuAction(action, buf) };
+	}
+
+	handleBufferMenuAction(action, buf) {
+		switch (action) {
+		case "read":
+			this.markBufferAsRead(buf.id);
+			break;
+		case "mute":
+		case "unmute": {
+			let key = this.notifyKey(buf.server, buf.name);
+			let overrides = { ...(this.state.bufferSettings[key] || {}) };
+			let want = action === "mute";
+			if ((this.state.settings.muteAll === true) === want) {
+				delete overrides.muteAll;
+			} else {
+				overrides.muteAll = want;
+			}
+			this.setBufferSettings(buf.server, buf.name, overrides);
+			break;
+		}
+		case "options":
+			this.openDialog("display-options", { server: buf.server, name: buf.name });
+			break;
+		case "whois":
+			this.clients.get(buf.server)?.send({ command: "WHOIS", params: [buf.name] });
+			break;
+		case "close":
+			this.handleBufferListClose(buf.id);
+			break;
+		}
+	}
+
 	// Actions from the member list nick menu.
 	async handleMemberAction(action, nick) {
 		let buf = this.state.buffers.get(this.state.activeBuffer);
@@ -2937,6 +3033,7 @@ export default class App extends Component {
 		window.addEventListener("focus", this.handleWindowFocus);
 		window.addEventListener("hashchange", this.handleWindowHashChange);
 		window.addEventListener("beforeunload", this.handleBeforeUnload);
+		document.addEventListener("contextmenu", this.handleContextMenu);
 	}
 
 	handleBeforeUnload(event) {
@@ -2963,6 +3060,7 @@ export default class App extends Component {
 		window.removeEventListener("focus", this.handleWindowFocus);
 		window.removeEventListener("hashchange", this.handleWindowHashChange);
 		window.removeEventListener("beforeunload", this.handleBeforeUnload);
+		document.removeEventListener("contextmenu", this.handleContextMenu);
 	}
 
 	render() {
@@ -3366,6 +3464,12 @@ export default class App extends Component {
 				/>
 			` : null}
 			${dialog}
+			${this.state.contextMenu ? html`
+				<${ContextMenu}
+					...${this.state.contextMenu}
+					onClose=${() => this.setState({ contextMenu: null })}
+				/>
+			` : null}
 			${error}
 		`;
 

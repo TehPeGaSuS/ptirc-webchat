@@ -30,6 +30,7 @@ function Nick(props) {
 			href=${url}
 			title=${title}
 			class="nick nick-${colorIndex}"
+			data-nick=${props.nick}
 			onClick=${handleClick}
 		>${props.nick}</a>
 	`;
