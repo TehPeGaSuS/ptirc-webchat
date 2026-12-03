@@ -3072,3 +3072,14 @@ select.radio-station option {
 	color: var(--nick-offline-color, #8a8a8a);
 	opacity: 0.75;
 }
+
+/* Long names shrink with an ellipsis; the muted icon and badge stay. */
+#buffer-list li a > .buffer-name {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+#buffer-list li a > .muted-icon {
+	flex: 0 0 auto;
+	margin-left: -2px;
+	opacity: 0.8;
+}

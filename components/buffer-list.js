@@ -11,6 +11,17 @@ function UnreadBadge(props) {
 	return html`<span class="unread-badge">${count}</span>`;
 }
 
+// Speaker with a cross, in the text colour, after a muted buffer's name.
+function MutedIcon() {
+	return html`
+		<svg class="muted-icon" viewBox="0 0 16 16" width="12" height="12" role="img" aria-label="Muted">
+			<title>Muted</title>
+			<path fill="currentColor" d="M2 6h2.5L8 3v10L4.5 10H2z"/>
+			<path stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M10.5 6l4 4m0-4l-4 4"/>
+		</svg>
+	`;
+}
+
 function BufferItem(props) {
 	function handleClick(event) {
 		event.preventDefault();
@@ -68,7 +79,11 @@ function BufferItem(props) {
 				data-buffer-id=${props.buffer.id}
 				onClick=${handleClick}
 				onMouseDown=${handleMouseDown}
-			>${name}<${UnreadBadge} buffer=${props.buffer}/></a>
+			>
+				<span class="buffer-name">${name}</span>
+				${props.muted ? html`<${MutedIcon}/>` : null}
+				<${UnreadBadge} buffer=${props.buffer}/>
+			</a>
 		</li>
 	`;
 }
