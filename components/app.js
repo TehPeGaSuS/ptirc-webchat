@@ -12,6 +12,7 @@ import BufferList from "./buffer-list.js";
 import BufferHeader from "./buffer-header.js";
 import MemberList, { memberActions } from "./member-list.js";
 import ContextMenu from "./context-menu.js";
+import SearchBar from "./search-bar.js";
 import ConfirmOpenBuffer from "./confirm-open-buffer.js";
 import ConnectForm from "./connect-form.js";
 import ThemeSwitcher from "./theme-switcher.js";
@@ -21,7 +22,7 @@ import { applyBranding, Logo } from "./branding.js";
 import Radio from "./radio.js";
 import { setAvatarConfig, isAllowedAvatar } from "./avatar.js";
 import CallWindow, { callRoom, fillURL, callMessage, isMobileCall } from "./call.js";
-import { setUploadHost } from "./previews.js";
+import { setUploadHost, forcePreview, isMediaLink } from "./previews.js";
 import NetworkForm from "./network-form.js";
 import AuthForm from "./auth-form.js";
 import RegisterForm from "./register-form.js";
@@ -312,6 +313,7 @@ export default class App extends Component {
 		dialog: null,
 		dialogData: null,
 		contextMenu: null,
+		search: null, // buffer ID the search bar is open in
 		error: null,
 		openPanels: {
 			bufferList: false,
@@ -327,6 +329,7 @@ export default class App extends Component {
 	receipts = new Map();
 	buffer = createRef();
 	composer = createRef();
+	searchBar = createRef();
 	switchToChannel = null;
 	/**
 	 * Parsed irc:// URL to automatically open. The user will be prompted for
@@ -1996,17 +1999,107 @@ export default class App extends Component {
 		}
 		let nickEl = event.target.closest("#buffer [data-nick], #member-list [data-nick]");
 		let bufEl = event.target.closest("#buffer-list [data-buffer-id]");
+		let inLog = event.target.closest("#buffer");
+		let linkEl = inLog ? event.target.closest("a[href]") : null;
+		let selection = window.getSelection();
+		let selected = inLog && selection && !selection.isCollapsed && selection.containsNode(event.target, true)
+			? selection.toString().trim() : "";
 		let menu = null;
-		if (nickEl) {
+		if (selected) {
+			menu = this.selectionMenu(selected);
+		} else if (nickEl) {
 			menu = this.nickMenu(nickEl.dataset.nick);
+		} else if (linkEl) {
+			menu = this.linkMenu(linkEl);
 		} else if (bufEl) {
 			menu = this.bufferMenu(Number(bufEl.dataset.bufferId));
+		} else if (inLog && this.state.activeBuffer !== null) {
+			menu = this.bufferMenu(this.state.activeBuffer);
+			if (menu) {
+				menu.items.unshift(["search", "Search…"], null);
+			}
 		}
 		if (!menu) {
 			return;
 		}
 		event.preventDefault();
 		this.setState({ contextMenu: { ...menu, x: event.clientX, y: event.clientY } });
+	}
+
+	selectionMenu(text) {
+		return {
+			items: [["copy", "Copy"], ["quote", "Quote in reply"]],
+			onSelect: (action) => {
+				if (action === "copy") {
+					navigator.clipboard.writeText(text).catch((err) => this.showError("Copy failed: " + err.message));
+				} else {
+					this.composer.current?.insertQuote(text);
+				}
+			},
+		};
+	}
+
+	linkMenu(el) {
+		let href = el.href;
+		let ircURL = irc.parseURL(href);
+		if (ircURL) {
+			// a #channel in a message
+			let name = ircURL.entity;
+			if (!name || (ircURL.enttype && ircURL.enttype !== "channel")) {
+				return null;
+			}
+			let buf = this.state.buffers.get(this.state.activeBuffer);
+			let existing = buf && State.getBuffer(this.state, { server: buf.server, name });
+			return {
+				title: name,
+				items: [existing ? ["open", "Open channel"] : ["join", "Join channel"]],
+				onSelect: () => {
+					if (existing) {
+						this.switchBuffer(existing.id);
+					} else if (buf) {
+						this.switchToChannel = name;
+						this.clients.get(buf.server).send({ command: "JOIN", params: [name] });
+					}
+				},
+			};
+		}
+		if (!/^https?:/.test(href)) {
+			return null;
+		}
+		let items = [["open", "Open link"], ["copy", "Copy link"]];
+		let line = el.closest(".logline");
+		let shown = line && Array.from(line.querySelectorAll(".previews [src]")).some((m) => m.src === href);
+		if (isMediaLink(href) && !shown) {
+			items.push(["preview", "Show preview"]);
+		}
+		return {
+			items,
+			onSelect: (action) => {
+				switch (action) {
+				case "open":
+					window.open(href, "_blank", "noopener,noreferrer");
+					break;
+				case "copy":
+					navigator.clipboard.writeText(href).catch((err) => this.showError("Copy failed: " + err.message));
+					break;
+				case "preview":
+					forcePreview(href);
+					break;
+				}
+			},
+		};
+	}
+
+	openSearch() {
+		let id = this.state.activeBuffer;
+		if (id === null || id === undefined) {
+			return;
+		}
+		if (this.state.search === id && this.searchBar.current) {
+			this.searchBar.current.focus();
+		} else {
+			this.setState({ search: id });
+		}
 	}
 
 	nickMenu(nick) {
@@ -2053,6 +2146,9 @@ export default class App extends Component {
 
 	handleBufferMenuAction(action, buf) {
 		switch (action) {
+		case "search":
+			this.openSearch();
+			break;
 		case "read":
 			this.markBufferAsRead(buf.id);
 			break;
@@ -3119,6 +3215,13 @@ export default class App extends Component {
 
 			bufferHeader = html`
 				<section id="buffer-header" role="banner">
+					${this.state.search === activeBuffer.id ? html`
+						<${SearchBar}
+							key=${activeBuffer.id}
+							ref=${this.searchBar}
+							onClose=${() => this.setState({ search: null })}
+						/>
+					` : null}
 					<${BufferHeader}
 						buffer=${activeBuffer}
 						server=${activeServer}

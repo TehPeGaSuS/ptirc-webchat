@@ -3083,3 +3083,50 @@ select.radio-station option {
 	margin-left: -2px;
 	opacity: 0.8;
 }
+
+/* Buffer search (Ctrl+F) */
+#buffer-header {
+	position: relative;
+}
+.search-bar {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 16px;
+	z-index: 20;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 4px 6px;
+	border: 1px solid var(--expander-background, #b5b5b5);
+	border-radius: 6px;
+	background: var(--main-background);
+	color: var(--main-color);
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.search-bar input {
+	width: 14em;
+	max-width: 40vw;
+}
+.search-bar .search-status {
+	min-width: 5.5em;
+	font-size: 0.85em;
+	opacity: 0.75;
+	text-align: center;
+}
+.search-bar button {
+	all: unset;
+	padding: 0 6px;
+	cursor: pointer;
+	font-size: 1.1em;
+}
+.search-bar button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+::highlight(search-hit) {
+	background-color: rgba(255, 200, 0, 0.35);
+}
+::highlight(search-current) {
+	background-color: #ff9800;
+	color: black;
+}

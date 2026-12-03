@@ -928,6 +928,20 @@ export default class Composer extends Component {
 		this.setState({ text: input.value });
 	}
 
+	// "Quote in reply" from the message menu: "> quoted text " at the
+	// start, on one line (an IRC message can't hold line breaks).
+	insertQuote(text) {
+		let input = this.textInput.current;
+		if (!input) {
+			return;
+		}
+		let quote = "> " + text.replace(/\s+/g, " ").trim() + " ";
+		input.focus();
+		input.setRangeText(quote, 0, 0, "end");
+		input.setSelectionRange(input.value.length, input.value.length);
+		this.setState({ text: input.value });
+	}
+
 	// spaced: emoticons are words, so they get a space on each side
 	// (":)" glued to text, or two kaomoji glued together, read badly).
 	insertEmoji(unicode, spaced = false) {

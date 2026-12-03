@@ -1,4 +1,4 @@
-import { html } from "../lib/index.js";
+import { html, Component } from "../lib/index.js";
 import { linkifyjs } from "../lib/index.js";
 import { strip as stripANSI } from "../lib/ansi.js";
 import { SettingsContext } from "../state.js";
@@ -99,28 +99,66 @@ function Preview({ item }) {
 	return null;
 }
 
+// Links the user asked to preview from the link menu, even with the
+// third-party previews setting off ("preview on demand").
+const forced = new Set();
+const forcedListeners = new Set();
+
+export function isMediaLink(href) {
+	try {
+		let url = new URL(href);
+		return (url.protocol === "https:" || url.protocol === "http:") && mediaKind(url) !== null;
+	} catch {
+		return false;
+	}
+}
+
+export function forcePreview(href) {
+	forced.add(new URL(href).href);
+	for (let listener of forcedListeners) {
+		listener();
+	}
+}
+
 // Inline previews under a message. Each kind is only rendered (and so
 // only fetched) when its setting is on: hiding with CSS would still load
 // third-party images and reveal the user's IP to that site.
-export default function Previews({ text, filehost }) {
-	let items = findMedia(text, filehost);
-	if (items.length === 0) {
-		return null;
+export default class Previews extends Component {
+	constructor(props) {
+		super(props);
+		this.handleForced = () => {
+			if (this.items && this.items.some((item) => forced.has(item.href))) {
+				this.forceUpdate();
+			}
+		};
 	}
-	return html`
-		<${SettingsContext.Consumer}>
-			${(settings) => {
-				if (settings.previews === false) {
-					return null;
-				}
-				let shown = items.filter((item) => item.uploaded
-					? settings.previewUploads !== false
-					: settings.previewThirdParty === true);
-				if (shown.length === 0) {
-					return null;
-				}
-				return html`<div class="previews">${shown.map((item) => html`<${Preview} item=${item}/>`)}</div>`;
-			}}
-		</>
-	`;
+
+	componentDidMount() {
+		forcedListeners.add(this.handleForced);
+	}
+
+	componentWillUnmount() {
+		forcedListeners.delete(this.handleForced);
+	}
+
+	render() {
+		let items = findMedia(this.props.text, this.props.filehost);
+		this.items = items;
+		if (items.length === 0) {
+			return null;
+		}
+		return html`
+			<${SettingsContext.Consumer}>
+				${(settings) => {
+					let shown = items.filter((item) => forced.has(item.href) || (settings.previews !== false && (item.uploaded
+						? settings.previewUploads !== false
+						: settings.previewThirdParty === true)));
+					if (shown.length === 0) {
+						return null;
+					}
+					return html`<div class="previews">${shown.map((item) => html`<${Preview} item=${item}/>`)}</div>`;
+				}}
+			</>
+		`;
+	}
 }

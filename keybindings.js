@@ -97,6 +97,14 @@ export const keybindings = [
 		},
 	},
 	{
+		key: "f",
+		ctrlKey: true,
+		description: "Search the current buffer",
+		execute: (app) => {
+			app.openSearch();
+		},
+	},
+	{
 		key: "k",
 		ctrlKey: true,
 		description: "Switch to a buffer",
