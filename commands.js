@@ -1,11 +1,12 @@
 import * as irc from "./lib/irc.js";
 import { SERVER_BUFFER, BufferType, Unread } from "./state.js";
 import { formatBanMask } from "./lib/usermask.js";
+import { t } from "./lib/i18n.js";
 
 function getActiveClient(app) {
 	let buf = app.state.buffers.get(app.state.activeBuffer);
 	if (!buf) {
-		throw new Error("Not connected to server");
+		throw new Error(t("Not connected to server"));
 	}
 	return app.clients.get(buf.server);
 }
@@ -13,7 +14,7 @@ function getActiveClient(app) {
 function getActiveTarget(app) {
 	let activeBuffer = app.state.buffers.get(app.state.activeBuffer);
 	if (!activeBuffer) {
-		throw new Error("Not in a buffer");
+		throw new Error(t("Not in a buffer"));
 	}
 	return activeBuffer.name;
 }
@@ -21,7 +22,7 @@ function getActiveTarget(app) {
 function getActiveChannel(app) {
 	let activeBuffer = app.state.buffers.get(app.state.activeBuffer);
 	if (!activeBuffer || activeBuffer.type !== BufferType.CHANNEL) {
-		throw new Error("Not in a channel");
+		throw new Error(t("Not in a channel"));
 	}
 	return activeBuffer.name;
 }
@@ -48,7 +49,7 @@ export async function getBanMask(app, nick) {
 async function setUserHostMode(app, args, mode) {
 	let nick = args[0];
 	if (!nick) {
-		throw new Error("Missing nick");
+		throw new Error(t("Missing nick"));
 	}
 	let activeChannel = getActiveChannel(app);
 	let client = getActiveClient(app);
@@ -76,7 +77,7 @@ const join = {
 	execute: (app, args) => {
 		let channel = args[0];
 		if (!channel) {
-			throw new Error("Missing channel name");
+			throw new Error(t("Missing channel name"));
 		}
 		if (args.length > 1) {
 			app.open(channel, null, args[1]);
@@ -122,7 +123,7 @@ function givemode(app, args, mode) {
 	// TODO: Handle several users at once
 	let nick = args[0];
 	if (!nick) {
-		throw new Error("Missing nick");
+		throw new Error(t("Missing nick"));
 	}
 	let activeChannel = getActiveChannel(app);
 	getActiveClient(app).send({
@@ -163,7 +164,7 @@ const commands = [
 		description: "Stop ignoring a user",
 		execute: (app, args) => {
 			if (!args[0]) {
-				throw new Error("Missing nick or mask");
+				throw new Error(t("Missing nick or mask"));
 			}
 			app.removeIgnore(args[0]);
 		},
@@ -180,7 +181,7 @@ const commands = [
 					return;
 				}
 			}
-			throw new Error("Unknown buffer");
+			throw new Error(t("Unknown buffer"));
 		},
 	},
 	{
@@ -189,7 +190,7 @@ const commands = [
 		execute: (app, args) => {
 			let activeBuffer = app.state.buffers.get(app.state.activeBuffer);
 			if (!activeBuffer || activeBuffer.type === BufferType.SERVER) {
-				throw new Error("Not in a user or channel buffer");
+				throw new Error(t("Not in a user or channel buffer"));
 			}
 			app.close(activeBuffer.id);
 		},
@@ -227,7 +228,7 @@ const commands = [
 		execute: (app, args) => {
 			let nick = args[0];
 			if (!nick) {
-				throw new Error("Missing nick");
+				throw new Error(t("Missing nick"));
 			}
 			let activeChannel = getActiveChannel(app);
 			getActiveClient(app).send({
@@ -345,7 +346,7 @@ const commands = [
 		execute: (app, args) => {
 			let nick = args[0];
 			if (!nick) {
-				throw new Error("Missing nickname");
+				throw new Error(t("Missing nickname"));
 			}
 			app.open(nick);
 
@@ -386,7 +387,7 @@ const commands = [
 			try {
 				msg = irc.parseMessage(args.join(" "));
 			} catch (err) {
-				throw new Error("Failed to parse IRC command", { cause: err });
+				throw new Error(t("Failed to parse IRC command"), { cause: err });
 			}
 			let client = getActiveClient(app);
 			// Replies to the webchat's own METADATA/EXTJWT requests are hidden;
@@ -412,7 +413,7 @@ const commands = [
 			let newRealname = args.join(" ");
 			let client = getActiveClient(app);
 			if (!client.caps.enabled.has("setname")) {
-				throw new Error("Server doesn't support changing the realname");
+				throw new Error(t("Server doesn't support changing the realname"));
 			}
 			client.send({ command: "SETNAME", params: [newRealname] });
 			// TODO: save to local storage
@@ -425,7 +426,7 @@ const commands = [
 		execute: (app, args) => {
 			let query = args[0];
 			if (!query) {
-				throw new Error("Missing query");
+				throw new Error(t("Missing query"));
 			}
 			let params = [query];
 			if (args.length > 1) {
@@ -490,7 +491,7 @@ const commands = [
 		execute: (app, args) => {
 			let nick = args[0];
 			if (!nick) {
-				throw new Error("Missing nick");
+				throw new Error(t("Missing nick"));
 			}
 			getActiveClient(app).send({ command: "WHOIS", params: [nick] });
 			markServerBufferUnread(app);
@@ -504,7 +505,7 @@ const commands = [
 		execute: (app, args) => {
 			let nick = args[0];
 			if (!nick) {
-				throw new Error("Missing nick");
+				throw new Error(t("Missing nick"));
 			}
 			getActiveClient(app).send({ command: "WHOIS", params: [nick, nick] });
 			markServerBufferUnread(app);
@@ -516,7 +517,7 @@ const commands = [
 		description: "Retrieve information about an offline user",
 		execute: (app, args) => {
 			if (args.length < 1) {
-				throw new Error("Missing nick");
+				throw new Error(t("Missing nick"));
 			}
 			getActiveClient(app).send({ command: "WHOWAS", params: args });
 			markServerBufferUnread(app);

@@ -1,6 +1,7 @@
 import { html } from "../lib/index.js";
 import { keybindings } from "../keybindings.js";
 import commands from "../commands.js";
+import { t, tx } from "../lib/i18n.js";
 
 function KeyBindingsHelp() {
 	let l = keybindings.map((binding) => {
@@ -22,19 +23,19 @@ function KeyBindingsHelp() {
 
 		return html`
 			<dt>${keys}</dt>
-			<dd>${binding.description}</dd>
+			<dd>${t(binding.description)}</dd>
 		`;
 	});
 
 	l.push(html`
 		<dt><kbd>Tab</kbd></dt>
-		<dd>Automatically complete nickname or channel</dd>
+		<dd>${t("Automatically complete nickname or channel")}</dd>
 	`);
 
 	if (!window.matchMedia("(pointer: none)").matches) {
 		l.push(html`
-			<dt><strong>Middle mouse click</strong></dt>
-			<dd>Close buffer</dd>
+			<dt><strong>${t("Middle mouse click")}</strong></dt>
+			<dd>${t("Close buffer")}</dd>
 		`);
 	}
 
@@ -56,12 +57,12 @@ function CommandsHelp() {
 
 		let usage = [html`<strong>/${name}</strong>`];
 		if (cmd.usage) {
-			usage.push(" " + cmd.usage);
+			usage.push(" " + t(cmd.usage));
 		}
 
 		return html`
 			<dt><code>${usage}</code></dt>
-			<dd>${cmd.description}${also ? ` (also ${also.join(", ")})` : ""}</dd>
+			<dd>${t(cmd.description)}${also ? " " + t("(also {commands})", { commands: also.join(", ") }) : ""}</dd>
 		`;
 	});
 
@@ -71,16 +72,19 @@ function CommandsHelp() {
 export default function Help({ branding }) {
 	let source = (branding && branding.source) || "https://github.com/TehPeGaSuS/cirrus";
 	return html`
-		<h3>About</h3>
+		<h3>${t("About")}</h3>
 		<p>
-			${branding && branding.name ? html`<strong>${branding.name}</strong> runs ` : null}<strong>Cirrus</strong>, a fork of <a href="https://codeberg.org/emersion/gamja" target="_blank" rel="noreferrer">gamja</a>, licensed under <a href="https://www.gnu.org/licenses/agpl-3.0.en.html" target="_blank" rel="noreferrer">AGPLv3</a>.
-			Source code is available <a href=${source} target="_blank" rel="noreferrer">on GitHub</a>.
+			${branding && branding.name ? tx("{name} runs ", { name: html`<strong>${branding.name}</strong>` }) : null}${tx("{cirrus}, a fork of {gamja}, licensed under {license}.", {
+				cirrus: html`<strong>Cirrus</strong>`,
+				gamja: html`<a href="https://codeberg.org/emersion/gamja" target="_blank" rel="noreferrer">gamja</a>`,
+				license: html`<a href="https://www.gnu.org/licenses/agpl-3.0.en.html" target="_blank" rel="noreferrer">AGPLv3</a>`,
+			})}${" "}${tx("Source code is available {link}.", { link: html`<a href=${source} target="_blank" rel="noreferrer">${t("on GitHub")}</a>` })}
 		</p>
 
-		<h3>Key bindings</h3>
+		<h3>${t("Key bindings")}</h3>
 		<${KeyBindingsHelp}/>
 
-		<h3>Commands</h3>
+		<h3>${t("Commands")}</h3>
 		<${CommandsHelp}/>
 	`;
 }

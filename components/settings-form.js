@@ -2,6 +2,7 @@ import { html, Component } from "../lib/index.js";
 import { DEFAULT_IGNORE_CHARS } from "../lib/nickmatch.js";
 import Avatar, { isAllowedAvatar } from "./avatar.js";
 import IgnoreList from "./ignore-list.js";
+import { t, LANGUAGES, getLanguage, setLanguage } from "../lib/i18n.js";
 
 const THEMES = [
 	["auto", "Auto (Cloud / Cloud Ash, follows system)"],
@@ -92,21 +93,21 @@ export default class SettingsForm extends Component {
 			return null;
 		}
 		let hint = av.account
-			? `Kept for your account ${av.account}, in any client that shows avatars.`
-			: "You're not logged in: this browser re-sends it each time you connect.";
+			? t("Kept for your account {account}, in any client that shows avatars.", { account: av.account })
+			: t("You're not logged in: this browser re-sends it each time you connect.");
 		return html`
-			<h3 class="settings-section">Profile</h3>
+			<h3 class="settings-section">${t("Profile")}</h3>
 			<div class="setting-row avatar-setting">
 				<span class="setting-text">
-					<span class="setting-label">Avatar</span>
-					<span class="setting-hint">${hint} JPEG, PNG, GIF or WebP; cropped to a square.</span>
+					<span class="setting-label">${t("Avatar")}</span>
+					<span class="setting-hint">${hint} ${t("JPEG, PNG, GIF or WebP; cropped to a square.")}</span>
 					${av.user && isAllowedAvatar(av.user.avatar) ? html`
 						<span class="setting-hint avatar-link">
 							<a href=${av.user.avatar} target="_blank" rel="noopener noreferrer">${av.user.avatar.replace(/^https?:\/\//, "").replace(/\?.*$/, "")}</a>
 						</span>
 					` : null}
 					${this.state.avatarStatus ? html`
-						<span class="setting-hint${this.state.avatarError ? " error-text" : ""}" role="status">${this.state.avatarStatus}</span>
+						<span class="setting-hint${this.state.avatarError ? " error-text" : ""}" role="status">${t(this.state.avatarStatus)}</span>
 					` : null}
 				</span>
 				<span class="avatar-setting-controls">
@@ -119,12 +120,12 @@ export default class SettingsForm extends Component {
 						onInput=${(e) => e.stopPropagation()}
 						onChange=${(e) => this.handleAvatarFile(e)}
 					/>
-					<button type="button" onClick=${() => this.avatarInput && this.avatarInput.click()}>Change…</button>
+					<button type="button" onClick=${() => this.avatarInput && this.avatarInput.click()}>${t("Change…")}</button>
 					${av.user && av.user.avatar ? html`
 						<button type="button" onClick=${() => {
 							av.onRemove();
 							this.setState({ avatarStatus: "Avatar removed.", avatarError: false });
-						}}>Remove</button>
+						}}>${t("Remove")}</button>
 					` : null}
 				</span>
 			</div>
@@ -159,8 +160,8 @@ export default class SettingsForm extends Component {
 		return html`
 			<label class="setting-row${sub ? " sub" : ""}${disabled ? " disabled" : ""}">
 				<span class="setting-text">
-					<span class="setting-label">${label}</span>
-					${hint ? html`<span class="setting-hint">${hint}</span>` : null}
+					<span class="setting-label">${t(label)}</span>
+					${hint ? html`<span class="setting-hint">${t(hint)}</span>` : null}
 				</span>
 				<input type="checkbox" role="switch" class="switch" name=${name} checked=${on} disabled=${disabled}/>
 			</label>
@@ -171,11 +172,11 @@ export default class SettingsForm extends Component {
 		return html`
 			<label class="setting-row">
 				<span class="setting-text">
-					<span class="setting-label">${label}</span>
-					${hint ? html`<span class="setting-hint">${hint}</span>` : null}
+					<span class="setting-label">${t(label)}</span>
+					${hint ? html`<span class="setting-hint">${t(hint)}</span>` : null}
 				</span>
 				<select name=${name}>
-					${options.map(([v, text]) => html`<option value=${v} selected=${v === value}>${text}</option>`)}
+					${options.map(([v, text]) => html`<option value=${v} selected=${v === value}>${t(text)}</option>`)}
 				</select>
 			</label>
 		`;
@@ -185,10 +186,10 @@ export default class SettingsForm extends Component {
 		return html`
 			<label class="setting-row setting-row-stacked">
 				<span class="setting-text">
-					<span class="setting-label">${label}</span>
-					${hint ? html`<span class="setting-hint">${hint}</span>` : null}
+					<span class="setting-label">${t(label)}</span>
+					${hint ? html`<span class="setting-hint">${t(hint)}</span>` : null}
 				</span>
-				<input type="text" name=${name} value=${this.state[name]} placeholder=${placeholder} class=${cls}/>
+				<input type="text" name=${name} value=${this.state[name]} placeholder=${placeholder && t(placeholder)} class=${cls}/>
 			</label>
 		`;
 	}
@@ -203,10 +204,10 @@ export default class SettingsForm extends Component {
 			protocolHandler = html`
 				<div class="setting-row">
 					<span class="setting-text">
-						<span class="setting-label">Default IRC client</span>
-						<span class="setting-hint">Open irc:// and ircs:// links with Cirrus in this browser.</span>
+						<span class="setting-label">${t("Default IRC client")}</span>
+						<span class="setting-hint">${t("Open irc:// and ircs:// links with Cirrus in this browser.")}</span>
 					</span>
-					<button type="button" onClick=${() => this.registerProtocol()}>Enable</button>
+					<button type="button" onClick=${() => this.registerProtocol()}>${t("Enable")}</button>
 				</div>
 			`;
 		}
@@ -216,6 +217,19 @@ export default class SettingsForm extends Component {
 			panes.push(["profile", "Profile", this.avatarRow()]);
 		}
 		panes.push(["display", "Display", html`
+			<label class="setting-row">
+				<span class="setting-text">
+					<span class="setting-label">${t("Language")}</span>
+					<span class="setting-hint">${t("Reloads the page, so the connection restarts.")}</span>
+				</span>
+				<select onChange=${(event) => {
+					if (setLanguage(event.target.value)) {
+						window.location.reload();
+					}
+				}}>
+					${LANGUAGES.map((l) => html`<option value=${l.code} lang=${l.code} selected=${l.code === getLanguage()}>${l.label}</option>`)}
+				</select>
+			</label>
 			${this.select("theme", "Theme", null, THEMES, st.theme || "auto")}
 			${this.select("density", "Layout", "Compact: nick and message in columns. Extended: avatars, nick above the message.", [
 				["compact", "Compact"],
@@ -227,7 +241,7 @@ export default class SettingsForm extends Component {
 			], st.avatarShape === "square" ? "square" : "round")}
 			<label class="setting-row">
 				<span class="setting-text">
-					<span class="setting-label">Text size</span>
+					<span class="setting-label">${t("Text size")}</span>
 				</span>
 				<span class="font-size-setting">
 					<input type="range" name="fontSize" min="10" max="22" step="1" value=${st.fontSize}/>
@@ -237,7 +251,7 @@ export default class SettingsForm extends Component {
 			${this.toggle("monospace", "Monospace font", "In the chat log.")}
 		`]);
 		panes.push(["messages", "Messages", html`
-			<h3 class="settings-section">Layout</h3>
+			<h3 class="settings-section">${t("Layout")}</h3>
 			${this.select("timestamps", "Timestamps", "The extended layout always shows them on the right.", [
 				["right", "Right"],
 				["left", "Left"],
@@ -252,7 +266,7 @@ export default class SettingsForm extends Component {
 			${this.toggle("composerNick", "Show my nick next to the message box", null)}
 			${this.toggle("composerModes", "…with my user modes", "e.g. (+iw)", { disabled: st.composerNick === false, sub: true })}
 
-			<h3 class="settings-section">Chat & embeds</h3>
+			<h3 class="settings-section">${t("Chat & embeds")}</h3>
 			${this.select("bufferEvents", "Joins, parts and nick changes", null, [
 				["fold", "Show, collapsed"],
 				["expand", "Show, expanded"],
@@ -282,7 +296,7 @@ export default class SettingsForm extends Component {
 			${this.toggle("muteAll", "Mute notifications", "Default for conversations; each one can override it in its Display options.", { on: st.muteAll === true })}
 		`]);
 		let ignoreCount = (this.props.ignores || []).length;
-		panes.push(["ignores", "Ignored users" + (ignoreCount ? ` (${ignoreCount})` : ""), html`
+		panes.push(["ignores", t("Ignored users") + (ignoreCount ? ` (${ignoreCount})` : ""), html`
 			<${IgnoreList}
 				ignores=${this.props.ignores}
 				onIgnore=${this.props.onIgnore}
@@ -298,20 +312,20 @@ export default class SettingsForm extends Component {
 		return html`
 			<form class="settings-form${st.paneOpen ? " pane-open" : ""}" onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
 				<div class="settings-panes">
-					<nav class="settings-nav" aria-label="Settings sections">
+					<nav class="settings-nav" aria-label=${t("Settings sections")}>
 						${panes.map(([id, label]) => html`
 							<button
 								type="button"
 								class=${id === current[0] ? "active" : ""}
 								aria-current=${id === current[0] ? "page" : null}
 								onClick=${() => this.showPane(id)}
-							>${label}</button>
+							>${id === "ignores" ? label : t(label)}</button>
 						`)}
 					</nav>
 					<div class="settings-pane" key=${current[0]}>
 						<div class="settings-pane-header">
-							<button type="button" class="settings-back" onClick=${() => this.setState({ paneOpen: false })} aria-label="All settings">‹</button>
-							<h3>${current[1]}</h3>
+							<button type="button" class="settings-back" onClick=${() => this.setState({ paneOpen: false })} aria-label=${t("All settings")}>‹</button>
+							<h3>${current[0] === "ignores" ? current[1] : t(current[1])}</h3>
 						</div>
 						${current[2]}
 					</div>
@@ -319,10 +333,10 @@ export default class SettingsForm extends Component {
 
 				<div class="settings-buttons">
 					<button type="button" class="danger" onClick=${() => this.props.onDisconnect()}>
-						Disconnect
+						${t("Disconnect")}
 					</button>
 					<button>
-						Close
+						${t("Close")}
 					</button>
 				</div>
 			</form>

@@ -1144,13 +1144,14 @@ export default class Composer extends Component {
 		let suggestions = null;
 		if (this.state.suggest) {
 			let { items, index, kind } = this.state.suggest;
-			const usage = (cmd) => html`<strong>/${cmd.name}</strong>${cmd.usage ? " " + cmd.usage : ""}`;
+			const usage = (cmd) => html`<strong>/${cmd.name}</strong>${cmd.usage ? " " + t(cmd.usage) : ""}`;
+			const desc = (cmd) => (cmd.alias ? t("Alias for /{command}", { command: cmd.alias }) : t(cmd.description));
 			if (kind === "hint") {
 				let cmd = items[0];
 				suggestions = html`
 					<div class="composer-suggest composer-command-hint" role="status">
 						<code>${usage(cmd)}</code>
-						<span class="composer-command-desc">${cmd.description}</span>
+						<span class="composer-command-desc">${desc(cmd)}</span>
 					</div>
 				`;
 			} else if (kind === "command") {
@@ -1165,7 +1166,7 @@ export default class Composer extends Component {
 								onClick=${() => this.acceptSuggestion(cmd)}
 							>
 								<code>${usage(cmd)}</code>
-								<span class="composer-command-desc">${cmd.description}</span>
+								<span class="composer-command-desc">${desc(cmd)}</span>
 							</li>
 						`)}
 					</ul>
