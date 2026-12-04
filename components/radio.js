@@ -259,7 +259,7 @@ export default class Radio extends Component {
 					<button type="button" class="radio-play" onClick=${this.togglePlay} aria-label=${this.state.playing ? t("Stop") : t("Play")}>
 						${this.state.playing ? stopIcon : playIcon}
 					</button>
-					<button type="button" class="radio-mute" onClick=${this.toggleMute} aria-label=${this.state.muted ? t("Unmute") : t("Mute")} title=${this.state.muted ? t("Unmute") : t("Mute")}>
+					<button type="button" class="radio-mute" onClick=${this.toggleMute} aria-label=${this.state.muted ? t("Unmute radio") : t("Mute radio")} title=${this.state.muted ? t("Unmute radio") : t("Mute radio")}>
 						${this.state.muted || this.state.volume === 0 ? mutedIcon : volumeIcon}
 					</button>
 					<input type="range" min="0" max="1" step="0.05" value=${this.state.volume} onInput=${this.handleVolume} aria-label=${t("Volume")}/>
