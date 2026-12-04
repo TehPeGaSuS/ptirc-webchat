@@ -2,6 +2,7 @@ import { html, Component } from "../lib/index.js";
 import formatMessage from "../lib/format.js";
 import { BufferType, ServerStatus, getServerName } from "../state.js";
 import * as irc from "../lib/irc.js";
+import { t } from "../lib/i18n.js";
 
 const UserStatus = {
 	HERE: "here",
@@ -15,7 +16,7 @@ function NickStatus(props) {
 		[UserStatus.GONE]: "User is away",
 		[UserStatus.OFFLINE]: "User is offline",
 	};
-	let text = textMap[props.status];
+	let text = t(textMap[props.status]);
 	return html`<span class="status status-${props.status}" title=${text}>●</span>`;
 }
 
@@ -128,7 +129,7 @@ class HeaderActions extends Component {
 			<button
 				type="button"
 				class="header-menu-button"
-				aria-label="More actions"
+				aria-label=${t("More actions")}
 				aria-expanded=${this.state.open}
 				onClick=${() => this.setState((s) => ({ open: !s.open }))}
 			>⋮</button>
@@ -150,61 +151,61 @@ export default function BufferHeader(props) {
 		<button
 			key="settings"
 			onClick="${props.onOpenSettings}"
-		>Settings</button>
+		>${t("Settings")}</button>
 	`;
 
 	let description = null, actions = [];
 	let callButton = html`
 		<button
 			key="call"
-			title="Start a call and post its link here"
+			title=${t("Start a call and post its link here")}
 			onClick=${props.onCall}
-		>Call</button>
+		>${t("Call")}</button>
 	`;
 	// Per-conversation display options (notifications, events, embeds...).
 	let displayOptionsButton = html`
 		<button
 			key="display-options"
 			class=${props.hasDisplayOverrides ? "has-overrides" : ""}
-			title="Display options for this conversation"
+			title=${t("Display options for this conversation")}
 			onClick=${props.onDisplayOptions}
-		>Display options</button>
+		>${t("Display options")}</button>
 	`;
 
 	switch (props.buffer.type) {
 	case BufferType.SERVER:
 		switch (props.server.status) {
 		case ServerStatus.DISCONNECTED:
-			description = "Disconnected";
+			description = t("Disconnected");
 			break;
 		case ServerStatus.CONNECTING:
-			description = "Connecting...";
+			description = t("Connecting...");
 			break;
 		case ServerStatus.REGISTERING:
-			description = "Logging in...";
+			description = t("Logging in...");
 			break;
 		case ServerStatus.REGISTERED:
 			if (props.bouncerNetwork) {
 				switch (props.bouncerNetwork.state) {
 				case "disconnected":
-					description = "Bouncer disconnected from network";
+					description = t("Bouncer disconnected from network");
 					if (props.bouncerNetwork.error) {
 						description += ": " + props.bouncerNetwork.error;
 					}
 					break;
 				case "connecting":
-					description = "Bouncer connecting to network...";
+					description = t("Bouncer connecting to network...");
 					break;
 				case "connected":
 					// host can be undefined e.g. when using UNIX domain sockets
-					description = `Connected to ${props.bouncerNetwork.host || "network"}`;
+					description = props.bouncerNetwork.host ? t("Connected to {host}", { host: props.bouncerNetwork.host }) : t("Connected to network");
 					break;
 				}
 			} else if (props.buffer.serverInfo) {
 				let serverInfo = props.buffer.serverInfo;
-				description = `Connected to ${serverInfo.name}`;
+				description = t("Connected to {host}", { host: serverInfo.name });
 			} else {
-				description = "Connected";
+				description = t("Connected");
 			}
 			break;
 		}
@@ -213,13 +214,13 @@ export default function BufferHeader(props) {
 			<button
 				key="join"
 				onClick=${props.onJoin}
-			>Join channel</button>
+			>${t("Join channel")}</button>
 		`;
 		let reconnectButton = html`
 			<button
 				key="reconect"
 				onClick=${props.onReconnect}
-			>Reconnect</button>
+			>${t("Reconnect")}</button>
 		`;
 
 		if (props.server.isBouncer) {
@@ -232,7 +233,7 @@ export default function BufferHeader(props) {
 						<button
 							key="manage"
 							onClick=${props.onManageNetwork}
-						>Manage network</button>
+						>${t("Manage network")}</button>
 					`);
 				}
 				actions.push(settingsButton);
@@ -242,7 +243,7 @@ export default function BufferHeader(props) {
 						<button
 							key="add"
 							onClick=${props.onAddNetwork}
-						>Add network</button>
+						>${t("Add network")}</button>
 					`);
 				} else if (props.server.status === ServerStatus.DISCONNECTED) {
 					actions.push(reconnectButton);
@@ -271,7 +272,7 @@ export default function BufferHeader(props) {
 					key="part"
 					class="danger"
 					onClick=${props.onClose}
-				>Leave</button>
+				>${t("Leave")}</button>
 			`);
 		} else {
 			if (fullyConnected) {
@@ -279,7 +280,7 @@ export default function BufferHeader(props) {
 					<button
 						key="join"
 						onClick=${props.onJoin}
-					>Join</button>
+					>${t("Join")}</button>
 				`);
 			}
 			actions.push(html`
@@ -287,7 +288,7 @@ export default function BufferHeader(props) {
 					key="part"
 					class="danger"
 					onClick=${props.onClose}
-				>Close</button>
+				>${t("Close")}</button>
 			`);
 		}
 		actions.push(displayOptionsButton);
@@ -312,27 +313,27 @@ export default function BufferHeader(props) {
 				details.push(`${props.user.username}@${props.user.hostname}`);
 			}
 			if (props.user.account) {
-				let desc = `This user is verified and has logged in to the server with the account ${props.user.account}.`;
+				let desc = t("This user is verified and has logged in to the server with the account {account}.", { account: props.user.account });
 				let item;
 				if (props.user.account === props.buffer.name) {
-					item = "authenticated";
+					item = t("authenticated");
 				} else {
-					item = `authenticated as ${props.user.account}`;
+					item = t("authenticated as {account}", { account: props.user.account });
 				}
 				details.push(html`<abbr title=${desc}>${item}</abbr>`);
 			} else if (props.server.reliableUserAccounts) {
 				// If the server supports MONITOR and WHOX, we can faithfully
 				// keep user.account up-to-date for user queries
-				let desc = "This user has not been verified and is not logged in.";
-				details.push(html`<abbr title=${desc}>unauthenticated</abbr>`);
+				let desc = t("This user has not been verified and is not logged in.");
+				details.push(html`<abbr title=${desc}>${t("unauthenticated")}</abbr>`);
 			}
 			if (props.user.operator) {
-				let desc = "This user is a server operator, they have administrator privileges.";
-				details.push(html`<abbr title=${desc}>server operator</abbr>`);
+				let desc = t("This user is a server operator, they have administrator privileges.");
+				details.push(html`<abbr title=${desc}>${t("server operator")}</abbr>`);
 			}
 			if (props.user.bot) {
-				let desc = "This user is an automated bot.";
-				details.push(html`<abbr title=${desc}>bot</abbr>`);
+				let desc = t("This user is an automated bot.");
+				details.push(html`<abbr title=${desc}>${t("bot")}</abbr>`);
 			}
 			details = details.map((item, i) => {
 				if (i === 0) {
@@ -355,7 +356,7 @@ export default function BufferHeader(props) {
 				key="close"
 				class="danger"
 				onClick=${props.onClose}
-			>Close</button>
+			>${t("Close")}</button>
 		`);
 		actions.push(displayOptionsButton);
 		actions.push(settingsButton);

@@ -1,4 +1,5 @@
 import { html, Component, createRef } from "../lib/index.js";
+import { t, LANGUAGES, getLanguage, setLanguage } from "../lib/i18n.js";
 
 const paletteIcon = html`
 	<svg width="1em" height="1em" viewBox="0 0 24 24"
@@ -24,15 +25,22 @@ const THEMES = [
 	{ value: "cloud-tropic", label: "Cloud Tropic" },
 ];
 
-// A theme picker that works before logging in, unlike the full Settings
-// dialog which is only reachable once connected.
+const globeIcon = html`
+	<svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+		<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
+		<path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+	</svg>
+`;
+
+// A small pill-shaped picker that works before logging in, unlike the full
+// Settings dialog which is only reachable once connected.
 //
 // Deliberately not a plain <select>: its dropdown is an OS-rendered
 // popup that our CSS (and even the color-scheme property, in at least
 // some browsers) can't reliably theme, so it can show up as an
 // unreadable plain white box under a dark theme. <details>/<summary>'s
 // disclosed content is regular DOM we fully control instead.
-export default class ThemeSwitcher extends Component {
+class PillPicker extends Component {
 	details = createRef();
 
 	constructor(props) {
@@ -63,21 +71,48 @@ export default class ThemeSwitcher extends Component {
 	}
 
 	render() {
-		let current = THEMES.find((t) => t.value === this.props.theme) || THEMES[0];
-		let items = THEMES.map((t) => html`
-			<li>
-				<button
-					type="button"
-					class=${t.value === this.props.theme ? "selected" : ""}
-					onClick=${() => this.handleSelect(t.value)}
-				>${t.label}</button>
-			</li>
-		`);
+		let { items, value } = this.props;
+		let current = items.find((i) => i.value === value) || items[0];
 		return html`
-			<details id="theme-switcher" ref=${this.details}>
-				<summary title="Theme">${paletteIcon} ${current.label}</summary>
-				<ul>${items}</ul>
+			<details class="pill-switcher" id=${this.props.id} ref=${this.details}>
+				<summary title=${this.props.title}>${this.props.icon} ${current.label}</summary>
+				<ul>
+					${items.map((i) => html`
+						<li>
+							<button
+								type="button"
+								lang=${i.lang}
+								class=${i.value === value ? "selected" : ""}
+								onClick=${() => this.handleSelect(i.value)}
+							>${i.label}</button>
+						</li>
+					`)}
+				</ul>
 			</details>
 		`;
 	}
+}
+
+export default function ThemeSwitcher({ theme, onChange }) {
+	let items = THEMES.map((th) => ({ value: th.value, label: th.value === "auto" ? t("Auto") : th.label }));
+	return html`<${PillPicker} id="theme-switcher" title=${t("Theme")} icon=${paletteIcon} items=${items} value=${theme} onChange=${onChange}/>`;
+}
+
+// Language names are shown in their own language, so anyone can find theirs.
+export function LanguageSwitcher() {
+	let items = LANGUAGES.map((l) => ({ value: l.code, label: l.label, lang: l.code }));
+	return html`
+		<${PillPicker}
+			id="language-switcher"
+			title=${t("Language")}
+			icon=${globeIcon}
+			items=${items}
+			value=${getLanguage()}
+			onChange=${(code) => {
+				if (setLanguage(code)) {
+					window.location.reload();
+				}
+			}}
+		/>
+	`;
 }

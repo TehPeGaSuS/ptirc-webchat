@@ -3,6 +3,7 @@
 // room: in a floating, draggable window on desktop, in a new tab on phones.
 
 import { html, Component, createRef } from "../lib/index.js";
+import { t } from "../lib/i18n.js";
 
 const MOBILE_QUERY = "(max-width: 640px)";
 
@@ -139,27 +140,27 @@ export default class CallWindow extends Component {
 				style=${style}
 				ref=${this.win}
 				role="dialog"
-				aria-label=${"Call: " + title}
+				aria-label=${t("Call: {title}", { title })}
 			>
 				<div class="call-bar" onPointerDown=${this.handleMoveStart}>
-					<span class="call-title">Call: ${title}</span>
+					<span class="call-title">${t("Call: {title}", { title })}</span>
 					<button
 						type="button"
-						title=${s.minimized ? "Restore" : "Minimize"}
+						title=${s.minimized ? t("Restore") : t("Minimize")}
 						onClick=${() => this.setState({ minimized: !s.minimized })}
 					>${s.minimized ? "▢" : "–"}</button>
 					<a
 						href=${url}
 						target="_blank"
 						rel="noopener noreferrer"
-						title="Open in a new tab"
+						title=${t("Open in a new tab")}
 						class="call-popout"
 						onClick=${onClose}
 					>↗</a>
 					<button
 						type="button"
 						class="danger"
-						title="Leave the call"
+						title=${t("Leave the call")}
 						onClick=${onClose}
 					>✕</button>
 				</div>

@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import { t } from "../lib/i18n.js";
 import PasswordInput from "./password-input.js";
 
 export default class NetworkForm extends Component {
@@ -34,18 +35,18 @@ export default class NetworkForm extends Component {
 		return html`
 			<form onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
 				<label>
-					Username:<br/>
+					${t("Username:")}<br/>
 					<input type="username" name="username" value=${this.state.username} required/>
 				</label>
 				<br/><br/>
 
 				<label>
-					Password:<br/>
+					${t("Password:")}<br/>
 					<${PasswordInput} name="password" value=${this.state.password} required autofocus/>
 				</label>
 				<br/><br/>
 
-				<button>Login</button>
+				<button>${t("Login")}</button>
 			</form>
 		`;
 	}

@@ -1,6 +1,7 @@
 import * as irc from "../lib/irc.js";
 import { strip as stripANSI } from "../lib/ansi.js";
 import { html } from "../lib/index.js";
+import { t } from "../lib/i18n.js";
 import { BufferType, Unread, ServerStatus, getBufferURL, getServerName } from "../state.js";
 
 function UnreadBadge(props) {
@@ -14,8 +15,8 @@ function UnreadBadge(props) {
 // Speaker with a cross, in the text colour, after a muted buffer's name.
 function MutedIcon() {
 	return html`
-		<svg class="muted-icon" viewBox="0 0 16 16" width="12" height="12" role="img" aria-label="Muted">
-			<title>Muted</title>
+		<svg class="muted-icon" viewBox="0 0 16 16" width="12" height="12" role="img" aria-label=${t("Muted")}>
+			<title>${t("Muted")}</title>
 			<path fill="currentColor" d="M2 6h2.5L8 3v10L4.5 10H2z"/>
 			<path stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M10.5 6l4 4m0-4l-4 4"/>
 		</svg>
@@ -101,7 +102,7 @@ function NetworkGroup(props) {
 				type="button"
 				class="network-collapse-toggle"
 				aria-expanded=${!collapsed}
-				aria-label=${collapsed ? "Expand network" : "Collapse network"}
+				aria-label=${collapsed ? t("Expand network") : t("Collapse network")}
 				onClick=${(event) => {
 					event.preventDefault();
 					props.onToggleCollapse(networkName);
@@ -191,14 +192,14 @@ export default function BufferList(props) {
 				type="button"
 				class="add-network-button"
 				onClick=${props.onAddNetwork}
-			>+ Add network</button>
+			>+ ${t("Add network")}</button>
 		`;
 	}
 
 	return html`
 		<div class="buffer-list-inner">
 			${props.header}
-			<ul role="tablist" aria-label="Buffer list" class="network-list">
+			<ul role="tablist" aria-label=${t("Buffer list")} class="network-list">
 				${items}
 			</ul>
 			${addNetworkButton}

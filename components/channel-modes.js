@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import { t, tx } from "../lib/i18n.js";
 
 // What common channel modes do (UnrealIRCd names, which most ircds share).
 // Only modes the server lists in CHANMODES are shown.
@@ -50,7 +51,7 @@ export default class ChannelModes extends Component {
 		let { buffer, chanModes: [, b, c, d], canEdit } = this.props;
 		let modes = buffer.chanModes;
 		if (!modes) {
-			return html`<p>Loading the channel's modes…</p>`;
+			return html`<p>${t("Loading the channel's modes…")}</p>`;
 		}
 		let flags = Array.from(d).filter((m) => FLAG_LABELS[m]);
 		let unknown = Array.from(modes.keys()).filter((m) => !FLAG_LABELS[m] && m !== "k" && m !== "l");
@@ -58,7 +59,7 @@ export default class ChannelModes extends Component {
 		let key = modes.get("k"), limit = modes.get("l");
 		return html`
 			<div class="channel-modes">
-				${canEdit ? null : html`<p class="channel-modes-note">Only channel ops can change these.</p>`}
+				${canEdit ? null : html`<p class="channel-modes-note">${t("Only channel ops can change these.")}</p>`}
 				<div class="channel-modes-flags">
 					${flags.map((m) => html`
 						<label key=${m}>
@@ -68,32 +69,32 @@ export default class ChannelModes extends Component {
 								disabled=${!canEdit}
 								onChange=${(event) => this.set(m, event.target.checked)}
 							/>
-							<code>${m}</code> ${FLAG_LABELS[m]}
+							<code>${m}</code> ${t(FLAG_LABELS[m])}
 						</label>
 					`)}
 				</div>
 				${hasKey ? html`
 					<div class="channel-modes-arg">
-						<span><code>k</code> Key (password): ${key ? html`<strong>${key === true ? "set" : key}</strong>` : "none"}</span>
+						<span><code>k</code> ${tx("Key (password): {value}", { value: key ? html`<strong>${key === true ? t("set") : key}</strong>` : t("none") })}</span>
 						${canEdit ? html`
-							<input type="text" placeholder="new key" value=${this.state.key} onInput=${(e) => this.setState({ key: e.target.value })}/>
-							<button type="button" disabled=${!this.state.key.trim() || /\s/.test(this.state.key.trim())} onClick=${this.setKey}>Set</button>
-							${key ? html`<button type="button" onClick=${() => this.set("k", false, key === true ? "*" : key)}>Remove</button>` : null}
+							<input type="text" placeholder=${t("new key")} value=${this.state.key} onInput=${(e) => this.setState({ key: e.target.value })}/>
+							<button type="button" disabled=${!this.state.key.trim() || /\s/.test(this.state.key.trim())} onClick=${this.setKey}>${t("Set")}</button>
+							${key ? html`<button type="button" onClick=${() => this.set("k", false, key === true ? "*" : key)}>${t("Remove")}</button>` : null}
 						` : null}
 					</div>
 				` : null}
 				${hasLimit ? html`
 					<div class="channel-modes-arg">
-						<span><code>l</code> User limit: ${limit ? html`<strong>${limit}</strong>` : "none"}</span>
+						<span><code>l</code> ${tx("User limit: {value}", { value: limit ? html`<strong>${limit}</strong>` : t("none") })}</span>
 						${canEdit ? html`
-							<input type="number" min="1" placeholder="users" value=${this.state.limit} onInput=${(e) => this.setState({ limit: e.target.value })}/>
-							<button type="button" disabled=${!(parseInt(this.state.limit, 10) > 0)} onClick=${this.setLimit}>Set</button>
-							${limit ? html`<button type="button" onClick=${() => this.set("l", false)}>Remove</button>` : null}
+							<input type="number" min="1" placeholder=${t("users")} value=${this.state.limit} onInput=${(e) => this.setState({ limit: e.target.value })}/>
+							<button type="button" disabled=${!(parseInt(this.state.limit, 10) > 0)} onClick=${this.setLimit}>${t("Set")}</button>
+							${limit ? html`<button type="button" onClick=${() => this.set("l", false)}>${t("Remove")}</button>` : null}
 						` : null}
 					</div>
 				` : null}
 				${unknown.length > 0 ? html`
-					<p class="channel-modes-other">Other modes: <code>+${unknown.join("")}</code></p>
+					<p class="channel-modes-other">${tx("Other modes: {modes}", { modes: html`<code>+${unknown.join("")}</code>` })}</p>
 				` : null}
 			</div>
 		`;

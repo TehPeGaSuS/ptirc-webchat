@@ -1,4 +1,5 @@
 import { html, Component, createRef } from "../lib/index.js";
+import { t, getLanguage } from "../lib/i18n.js";
 
 // Desktop-only emoji picker (emoji-picker-element, Apache-2.0). The picker
 // code and its emoji data (self-hosted, no CDN) are only fetched the first
@@ -67,6 +68,15 @@ export class EmojiPicker extends Component {
 		}
 		let picker = document.createElement("emoji-picker");
 		picker.dataSource = DATA_URL;
+		// The picker's own labels (search box, categories); emoji names and
+		// search stay English, as the data is.
+		if (getLanguage() === "pt-PT") {
+			try {
+				picker.i18n = (await import("../node_modules/emoji-picker-element/i18n/pt_PT.js")).default;
+			} catch {
+				// keep English
+			}
+		}
 		picker.addEventListener("emoji-click", (event) => {
 			let unicode = event.detail.unicode;
 			if (unicode) {
@@ -132,13 +142,13 @@ export class EmojiPicker extends Component {
 							type="button"
 							onMouseDown=${(event) => event.preventDefault()}
 							onClick=${() => this.base.querySelector(`[data-group="${name}"]`)?.scrollIntoView({ block: "start" })}
-						>${name}</button>
+						>${t(name)}</button>
 					`)}
 				</div>
 				<div class="emoticon-list">
 					${groups.map(([name, items]) => html`
 						<section data-group=${name}>
-							<h4>${name}</h4>
+							<h4>${t(name)}</h4>
 							<div class="emoticon-grid">
 								${items.map((text) => html`
 									<button
@@ -178,7 +188,7 @@ export class EmojiPicker extends Component {
 						class=${tab === "emoji" ? "active" : ""}
 						onMouseDown=${(event) => event.preventDefault()}
 						onClick=${() => this.setTab("emoji")}
-						title="Emoji"
+						title=${t("Emoji")}
 					>😀</button>
 					<button
 						type="button"
@@ -187,7 +197,7 @@ export class EmojiPicker extends Component {
 						class=${tab === "emoticons" ? "active" : ""}
 						onMouseDown=${(event) => event.preventDefault()}
 						onClick=${() => this.setTab("emoticons")}
-						title="Emoticons"
+						title=${t("Emoticons")}
 					>:-)</button>
 				</div>
 			</div>
@@ -201,8 +211,8 @@ export function EmojiButton({ open, onToggle }) {
 			type="button"
 			id="composer-emoji"
 			class=${open ? "active" : ""}
-			title="Emoji"
-			aria-label="Emoji"
+			title=${t("Emoji")}
+			aria-label=${t("Emoji")}
 			aria-expanded=${open}
 			onMouseDown=${(event) => event.preventDefault()}
 			onClick=${onToggle}

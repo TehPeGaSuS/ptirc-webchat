@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import { t, tx } from "../lib/i18n.js";
 import { getServerName } from "../state.js";
 
 export default class ConfirmOpenBuffer extends Component {
@@ -14,17 +15,24 @@ export default class ConfirmOpenBuffer extends Component {
 
 	render() {
 		let isChannel = this.props.client.isChannel(this.props.name);
-		let kind = isChannel ? "channel" : "user";
-		let onNetwork = null;
+		let name = html`<strong>${this.props.name}</strong>`;
+		let question;
 		if (this.props.bouncerNetwork) {
-			onNetwork = ` on ${getServerName(this.props.server, this.props.bouncerNetwork)}`;
+			let network = getServerName(this.props.server, this.props.bouncerNetwork);
+			question = isChannel
+				? tx("Do you want to open a new buffer for channel {name} on {network}?", { name, network })
+				: tx("Do you want to open a new buffer for user {name} on {network}?", { name, network });
+		} else {
+			question = isChannel
+				? tx("Do you want to open a new buffer for channel {name}?", { name })
+				: tx("Do you want to open a new buffer for user {name}?", { name });
 		}
 		return html`
 			<form onSubmit=${this.handleSubmit}>
 				<p>
-					Do you want to open a new buffer for ${kind} <strong>${this.props.name}</strong>${onNetwork}?
+					${question}
 				</p>
-				<button>Open</button>
+				<button>${t("Open")}</button>
 			</form>
 		`;
 	}

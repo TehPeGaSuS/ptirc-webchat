@@ -1,4 +1,5 @@
 import { html, Component, createRef } from "../lib/index.js";
+import { t, tx, tc } from "../lib/i18n.js";
 import linkify from "../lib/linkify.js";
 import PasswordInput from "./password-input.js";
 import { Logo } from "./branding.js";
@@ -119,7 +120,7 @@ export default class ConnectForm extends Component {
 
 		let status = null;
 		if (this.props.connecting) {
-			status = html`<p>Connecting...</p>`;
+			status = html`<p>${t("Connecting...")}</p>`;
 		} else if (this.props.error) {
 			status = html`<p class="error-text">${linkify(this.props.error)}</p>`;
 		}
@@ -128,11 +129,11 @@ export default class ConnectForm extends Component {
 		if (this.state.authMode === "sasl") {
 			saslFields = html`
 				<div class="connect-row">
-					<span>Username</span>
+					<span>${t("Username")}</span>
 					<input type="username" name="account" value=${this.state.account} disabled=${disabled} placeholder=${this.state.nick} autocomplete="username"/>
 				</div>
 				<div class="connect-row">
-					<span>Password</span>
+					<span>${t("Password")}</span>
 					<${PasswordInput} name="password" value=${this.state.password} disabled=${disabled} required autocomplete="current-password"/>
 				</div>
 			`;
@@ -141,20 +142,20 @@ export default class ConnectForm extends Component {
 		let agreement = null;
 		let ag = cfg.agreement;
 		if (ag && (ag.privacy || ag.terms)) {
-			let links = [];
-			if (ag.privacy) {
-				links.push(html`the <a href=${ag.privacy} target="_blank" rel="noopener">Privacy Policy</a>`);
-			}
-			if (ag.privacy && ag.terms) {
-				links.push(" and ");
-			}
-			if (ag.terms) {
-				links.push(html`the <a href=${ag.terms} target="_blank" rel="noopener">Terms of Service</a>`);
+			let privacy = ag.privacy ? html`<a href=${ag.privacy} target="_blank" rel="noopener">${t("Privacy Policy")}</a>` : null;
+			let terms = ag.terms ? html`<a href=${ag.terms} target="_blank" rel="noopener">${t("Terms of Service")}</a>` : null;
+			let text;
+			if (privacy && terms) {
+				text = tx("I agree to the {privacy} and the {terms}", { privacy, terms });
+			} else if (privacy) {
+				text = tx("I agree to the {privacy}", { privacy });
+			} else {
+				text = tx("I agree to the {terms}", { terms });
 			}
 			agreement = html`
 				<label class="connect-agreement">
 					<input type="checkbox" name="agreed" checked=${this.state.agreed} disabled=${disabled} required/>
-					I agree to ${links}
+					${text}
 				</label>
 			`;
 		}
@@ -162,34 +163,34 @@ export default class ConnectForm extends Component {
 		return html`
 			<form class="connect-public" onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
 				<${Logo} branding=${this.props.branding} className="brand-connect"/>
-				<h2>${cfg.title || "Connect to IRC"}</h2>
+				<h2>${tc(cfg.title) || t("Connect to IRC")}</h2>
 
-				<h3>User preferences</h3>
+				<h3>${t("User preferences")}</h3>
 				<div class="connect-row">
-					<span>Nick</span>
+					<span>${t("Nick")}</span>
 					<input type="username" name="nick" value=${this.state.nick} disabled=${disabled} ref=${this.nickInput} required autofocus/>
 				</div>
 				<div class="connect-row">
-					<span>Channels</span>
+					<span>${t("Channels")}</span>
 					<input type="text" name="channels" value=${this.state.channels} disabled=${disabled}/>
 				</div>
 
 				${this.props.auth !== "disabled" ? html`
-					<h3>Authentication</h3>
+					<h3>${t("Authentication")}</h3>
 					<label>
 						<input type="radio" name="authMode" value="none" checked=${this.state.authMode === "none"} disabled=${disabled}/>
-						No authentication
+						${t("No authentication")}
 					</label>
 					<label>
 						<input type="radio" name="authMode" value="sasl" checked=${this.state.authMode === "sasl"} disabled=${disabled}/>
-						Username + password (SASL PLAIN)
+						${t("Username + password (SASL PLAIN)")}
 					</label>
 					${saslFields}
 				` : null}
 
 				${agreement}
 
-				<button disabled=${disabled}>Connect</button>
+				<button disabled=${disabled}>${t("Connect")}</button>
 
 				${status}
 			</form>
@@ -213,7 +214,7 @@ export default class ConnectForm extends Component {
 		if (!this.props.params || !this.props.params.url) {
 			serverURL = html`
 				<label>
-					Server URL:<br/>
+					${t("Server URL:")}<br/>
 					<input
 						type="text"
 						name="url"
@@ -229,7 +230,7 @@ export default class ConnectForm extends Component {
 		let status = null;
 		if (this.props.connecting) {
 			status = html`
-				<p>Connecting...</p>
+				<p>${t("Connecting...")}</p>
 			`;
 		} else if (this.props.error) {
 			status = html`
@@ -241,13 +242,13 @@ export default class ConnectForm extends Component {
 		if (this.props.auth !== "disabled" && this.props.auth !== "external" && this.props.auth !== "oauth2") {
 			auth = html`
 				<label>
-					Password:<br/>
+					${t("Password:")}<br/>
 					<${PasswordInput}
 						name="password"
 						value=${this.state.password}
 						disabled=${disabled}
 						required=${this.props.auth === "mandatory"}
-						placeholder=${this.props.auth !== "mandatory" ? "(optional)" : ""}
+						placeholder=${this.props.auth !== "mandatory" ? t("(optional)") : ""}
 					/>
 				</label>
 				<br/><br/>
@@ -257,7 +258,6 @@ export default class ConnectForm extends Component {
 		let autojoin = null;
 		let channels = this.props.params.autojoin || [];
 		if (channels.length > 0) {
-			let s = channels.length > 1 ? "s" : "";
 			autojoin = html`
 				<label>
 					<input
@@ -265,7 +265,9 @@ export default class ConnectForm extends Component {
 						name="autojoin"
 						checked=${this.state.autojoin}
 					/>
-					Auto-join channel${s} <strong>${channels.join(", ")}</strong>
+					${channels.length > 1
+						? tx("Auto-join channels {channels}", { channels: html`<strong>${channels.join(", ")}</strong>` })
+						: tx("Auto-join channel {channels}", { channels: html`<strong>${channels.join(", ")}</strong>` })}
 				</label>
 				<br/><br/>
 			`;
@@ -273,10 +275,10 @@ export default class ConnectForm extends Component {
 
 		return html`
 			<form onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
-				<h2>Connect to IRC</h2>
+				<h2>${t("Connect to IRC")}</h2>
 
 				<label>
-					Nickname:<br/>
+					${t("Nickname:")}<br/>
 					<input
 						type="username"
 						name="nick"
@@ -300,55 +302,55 @@ export default class ConnectForm extends Component {
 						checked=${this.state.rememberMe}
 						disabled=${disabled}
 					/>
-					Remember me
+					${t("Remember me")}
 				</label>
 				<br/><br/>
 
 				<details>
-					<summary role="button">Advanced options</summary>
+					<summary role="button">${t("Advanced options")}</summary>
 
 					<br/>
 
 					${serverURL}
 
 					<label>
-						Username:<br/>
+						${t("Username:")}<br/>
 						<input
 							type="username"
 							name="username"
 							value=${this.state.username}
 							disabled=${disabled}
-							placeholder="Same as nickname"
+							placeholder=${t("Same as nickname")}
 						/>
 					</label>
 					<br/><br/>
 
 					<label>
-						Real name:<br/>
+						${t("Real name:")}<br/>
 						<input
 							type="text"
 							name="realname"
 							value=${this.state.realname}
 							disabled=${disabled}
-							placeholder="Same as nickname"
+							placeholder=${t("Same as nickname")}
 						/>
 					</label>
 					<br/><br/>
 
 					<label>
-						Server password:<br/>
+						${t("Server password:")}<br/>
 						<${PasswordInput}
 							name="pass"
 							value=${this.state.pass}
 							disabled=${disabled}
-							placeholder="None"
+							placeholder=${t("None")}
 						/>
 					</label>
 					<br/><br/>
 				</details>
 
 				<br/>
-				<button disabled=${disabled}>Connect</button>
+				<button disabled=${disabled}>${t("Connect")}</button>
 
 				${status}
 			</form>

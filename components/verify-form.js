@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import { t, tx } from "../lib/i18n.js";
 import linkify from "../lib/linkify.js";
 
 export default class RegisterForm extends Component {
@@ -28,17 +29,17 @@ export default class RegisterForm extends Component {
 	render() {
 		return html`
 			<form onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
-				<p>Your account <strong>${this.props.account}</strong> has been created, but a verification code is required to complete the registration.</p>
+				<p>${tx("Your account {account} has been created, but a verification code is required to complete the registration.", { account: html`<strong>${this.props.account}</strong>` })}</p>
 
 				<p>${linkify(this.props.message)}</p>
 
 				<label>
-					Verification code:<br/>
+					${t("Verification code:")}<br/>
 					<input type="text" name="code" value=${this.state.code} required autofocus autocomplete="off"/>
 				</label>
 				<br/><br/>
 
-				<button>Verify account</button>
+				<button>${t("Verify account")}</button>
 			</form>
 		`;
 	}

@@ -1,4 +1,5 @@
 import { html, Component, createRef } from "../lib/index.js";
+import { t } from "../lib/i18n.js";
 
 // Find in the open buffer (ZoiteChat's Ctrl+F): searches the lines
 // currently loaded, newest first. Matches are painted with the CSS Custom
@@ -127,23 +128,23 @@ export default class SearchBar extends Component {
 		let { query, count, index } = this.state;
 		let status = "";
 		if (query) {
-			status = count === 0 ? "No matches" : `${index + 1} of ${count}`;
+			status = count === 0 ? t("No matches") : t("{i} of {n}", { i: index + 1, n: count });
 		}
 		return html`
 			<div class="search-bar" role="search">
 				<input
 					ref=${this.input}
 					type="search"
-					placeholder="Search this buffer"
-					aria-label="Search this buffer"
+					placeholder=${t("Search this buffer")}
+					aria-label=${t("Search this buffer")}
 					value=${query}
 					onInput=${this.handleInput}
 					onKeyDown=${this.handleKeyDown}
 				/>
 				<span class="search-status" aria-live="polite">${status}</span>
-				<button type="button" title="Older match (Enter)" disabled=${count === 0} onClick=${() => this.run(query, -1)}>↑</button>
-				<button type="button" title="Newer match (Shift+Enter)" disabled=${count === 0} onClick=${() => this.run(query, 1)}>↓</button>
-				<button type="button" title="Close (Esc)" onClick=${this.props.onClose}>×</button>
+				<button type="button" title=${t("Older match (Enter)")} disabled=${count === 0} onClick=${() => this.run(query, -1)}>↑</button>
+				<button type="button" title=${t("Newer match (Shift+Enter)")} disabled=${count === 0} onClick=${() => this.run(query, 1)}>↓</button>
+				<button type="button" title=${t("Close (Esc)")} onClick=${this.props.onClose}>×</button>
 			</div>
 		`;
 	}

@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import { t } from "../lib/i18n.js";
 
 // Vnodes shouldn't be reused across multiple places in the tree at once
 // (e.g. connect-form.js renders two password fields simultaneously), so
@@ -47,8 +48,8 @@ export default class PasswordInput extends Component {
 					type="button"
 					class="password-toggle"
 					tabindex="-1"
-					aria-label=${visible ? "Hide password" : "Show password"}
-					title=${visible ? "Hide password" : "Show password"}
+					aria-label=${visible ? t("Hide password") : t("Show password")}
+					title=${visible ? t("Hide password") : t("Show password")}
 					onClick=${(event) => this.toggle(event)}
 				>${visible ? eyeOffIcon() : eyeIcon()}</button>
 			</span>

@@ -18,6 +18,15 @@ gamja can be configured using a `config.json` file at the root. Example:
 Errors while parsing the configuration file are logged in the
 [browser's web console].
 
+## Language
+
+- `language` (string): interface language when the user hasn't picked one
+  (`en-US` or `pt-PT`). Left out, the browser's language is used: `pt`,
+  `pt-BR` and `pt-PT` all get pt-PT, anything we don't have gets English.
+  Users switch on the login page (next to the theme picker); the choice is
+  kept in the browser. Only the client's own text is translated: what the
+  server sends (MOTD, notices, errors) is shown as sent.
+
 ## IRC server
 
 The `server` object configures the IRC server.
@@ -59,7 +68,8 @@ guest form: nick, editable channel list, "No authentication" / "Username +
 password (SASL PLAIN)" choice, and an optional mandatory agreement checkbox.
 The server URL is always `server.url`, never shown.
 
-- `title` (string): form heading, e.g. `Connect to PTirc`.
+- `title` (string, or one per language): form heading, e.g. `Connect to PTirc`,
+  or `{"en-US": "Chat on PTirc", "pt-PT": "Conversar no PTirc"}`.
 - `agreement` (object): `privacy` and/or `terms` URLs; when set, the user must
   tick "I agree to the Privacy Policy and the Terms of Service".
 

@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import { t } from "../lib/i18n.js";
 
 // Per-conversation display options (IRCCloud's "Display Options"): the
 // same switches as the global settings, but for one channel or query.
@@ -71,7 +72,7 @@ export default class BufferSettingsForm extends Component {
 			let disabled = key === "collapseEvents" && !this.state.showEvents;
 			return html`
 				<label class="setting-row${key === "collapseEvents" ? " sub" : ""}${disabled ? " disabled" : ""}">
-					<span class="setting-text"><span class="setting-label">${label}</span></span>
+					<span class="setting-text"><span class="setting-label">${t(label)}</span></span>
 					<input
 						type="checkbox"
 						role="switch"
@@ -85,14 +86,14 @@ export default class BufferSettingsForm extends Component {
 		};
 		return html`
 			<form class="settings-form" onSubmit=${this.handleSubmit}>
-				<p class="setting-hint">For ${this.props.name} only. Everything else follows your Settings.</p>
+				<p class="setting-hint">${t("For {name} only. Everything else follows your Settings.", { name: this.props.name })}</p>
 				${OPTIONS.map(row)}
 				<div class="settings-buttons">
-					<button type="button" class="secondary" onClick=${() => this.props.onReset()}>Reset to defaults</button>
+					<button type="button" class="secondary" onClick=${() => this.props.onReset()}>${t("Reset to defaults")}</button>
 					<span>
-						<button type="button" class="secondary" onClick=${() => this.props.onClose()}>Cancel</button>
+						<button type="button" class="secondary" onClick=${() => this.props.onClose()}>${t("Cancel")}</button>
 						${" "}
-						<button>Save</button>
+						<button>${t("Save")}</button>
 					</span>
 				</div>
 			</form>

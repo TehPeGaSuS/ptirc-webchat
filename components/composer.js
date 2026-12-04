@@ -6,6 +6,7 @@ const UPLOAD_CACHE_KEY = "ptirc_upload_cache";
 import formatMessage from "../lib/format.js";
 import splitMessage from "../lib/split.js";
 import commands from "../commands.js";
+import { t, tx } from "../lib/i18n.js";
 
 const uploadIcon = html`
 	<svg width="1em" height="1em" viewBox="0 0 24 24"
@@ -183,7 +184,7 @@ export default class Composer extends Component {
 		try {
 			url = await this.uploadFile(file, new AbortController().signal);
 		} catch (err) {
-			this.props.onError(new Error("Failed to upload the message", { cause: err }));
+			this.props.onError(new Error(t("Failed to upload the message"), { cause: err }));
 			return;
 		} finally {
 			this.setState({ uploading: false });
@@ -609,12 +610,12 @@ export default class Composer extends Component {
 		let cfg = this.props.upload;
 		let maxMB = typeof cfg.maxSizeMB === "number" ? cfg.maxSizeMB : await serverMaxMB(cfg.url);
 		if (maxMB && file.size > maxMB * 1024 * 1024) {
-			throw new Error(`${file.name} is bigger than the ${maxMB} MB upload limit`);
+			throw new Error(t("{file} is bigger than the {max} MB upload limit", { file: file.name, max: maxMB }));
 		}
 		let blocked = Array.isArray(cfg.blockedExtensions) ? cfg.blockedExtensions : ["svg"];
 		let ext = (file.name || "").split(".").pop().toLowerCase();
 		if (blocked.map((e) => e.toLowerCase()).includes(ext)) {
-			throw new Error(`.${ext} files are not allowed`);
+			throw new Error(t(".{ext} files are not allowed", { ext }));
 		}
 
 		let form = new FormData();
@@ -628,15 +629,15 @@ export default class Composer extends Component {
 				detail = (await resp.text()).trim().split("\n")[0].slice(0, 200);
 			}
 			if (resp.status === 413) {
-				throw new Error(`${file.name}: ${detail || "bigger than the upload service accepts"}`);
+				throw new Error(`${file.name}: ${detail || t("bigger than the upload service accepts")}`);
 			}
-			throw new Error(detail || `upload service error (HTTP ${resp.status})`);
+			throw new Error(detail || t("upload service error (HTTP {status})", { status: resp.status }));
 		}
 		let loc = resp.headers.get("Location");
 		let text = (await resp.text()).trim();
 		let url = loc || text.split(/\s+/)[0];
 		if (!/^https?:\/\//.test(url)) {
-			throw new Error("upload service returned no URL");
+			throw new Error(t("upload service returned no URL"));
 		}
 		return new URL(url);
 	}
@@ -746,7 +747,7 @@ export default class Composer extends Component {
 			urls = await Promise.all(promises);
 		} catch (err) {
 			if (!signal.aborted) {
-				this.props.onError(new Error("Failed to upload files", { cause: err }));
+				this.props.onError(new Error(t("Failed to upload files"), { cause: err }));
 			}
 			return;
 		} finally {
@@ -1028,9 +1029,9 @@ export default class Composer extends Component {
 		}
 		let className = classes.join(" ");
 
-		let placeholder = "Type a message";
+		let placeholder = t("Type a message");
 		if (this.props.commandOnly) {
-			placeholder = "Type a command (see /help)";
+			placeholder = t("Type a command (see /help)");
 		}
 
 		let uploadButton = null;
@@ -1041,7 +1042,7 @@ export default class Composer extends Component {
 						<button
 							type="button"
 							id="composer-spinner"
-							title="Cancel upload"
+							title=${t("Cancel upload")}
 							onClick=${this.handleCancelClick}
 						>
 							${spinnerIcon}${xIcon}
@@ -1050,7 +1051,7 @@ export default class Composer extends Component {
 					<button
 						type="button"
 						id="composer-upload"
-						title="Upload file"
+						title=${t("Upload file")}
 						onClick=${this.handleUploadClick}
 					>
 						${uploadIcon}
@@ -1075,7 +1076,7 @@ export default class Composer extends Component {
 				<button
 					type="button"
 					id="composer-nick"
-					title="Change nickname"
+					title=${t("Change nickname")}
 					onClick=${() => {
 						this.setState({ text: "/nick " });
 						this.pendingCaret = "/nick ".length;
@@ -1090,8 +1091,8 @@ export default class Composer extends Component {
 				type="button"
 				id="composer-format"
 				class=${this.state.formatterOpen ? "active" : ""}
-				title="Formatting (Ctrl+K for colours)"
-				aria-label="Formatting"
+				title=${t("Formatting (Ctrl+K for colours)")}
+				aria-label=${t("Formatting")}
 				aria-expanded=${this.state.formatterOpen}
 				onMouseDown=${(event) => event.preventDefault()}
 				onClick=${() => this.setState((s) => ({ formatterOpen: !s.formatterOpen }))}
@@ -1136,7 +1137,7 @@ export default class Composer extends Component {
 		if (this.props.maxLen && this.state.text && !this.state.text.startsWith("/")) {
 			let count = splitMessage(this.state.text, this.props.maxLen).length;
 			if (count > 1) {
-				splitInfo = html`<span class="composer-split" title="Too long for one IRC line: it will be sent as ${count} messages">${count} msgs</span>`;
+				splitInfo = html`<span class="composer-split" title=${t("Too long for one IRC line: it will be sent as {n} messages", { n: count })}>${t("{n} msgs", { n: count })}</span>`;
 			}
 		}
 
@@ -1154,7 +1155,7 @@ export default class Composer extends Component {
 				`;
 			} else if (kind === "command") {
 				suggestions = html`
-					<ul class="composer-suggest composer-commands" role="listbox" aria-label="Commands">
+					<ul class="composer-suggest composer-commands" role="listbox" aria-label=${t("Commands")}>
 						${items.map((cmd, i) => html`
 							<li
 								role="option"
@@ -1171,7 +1172,7 @@ export default class Composer extends Component {
 				`;
 			} else {
 				suggestions = html`
-					<ul class="composer-suggest" role="listbox" aria-label="Nick suggestions">
+					<ul class="composer-suggest" role="listbox" aria-label=${t("Nick suggestions")}>
 						${items.map((nick, i) => html`
 							<li
 								role="option"
@@ -1191,8 +1192,8 @@ export default class Composer extends Component {
 			let entries = (this.props.buffer && this.history.get(this.props.buffer.id)) || [];
 			entries = entries.slice(-10).reverse();
 			historyPopup = html`
-				<ul class="composer-suggest composer-history" role="listbox" aria-label="Sent messages">
-					${entries.length === 0 ? html`<li class="empty">Nothing sent here yet</li>` : null}
+				<ul class="composer-suggest composer-history" role="listbox" aria-label=${t("Sent messages")}>
+					${entries.length === 0 ? html`<li class="empty">${t("Nothing sent here yet")}</li>` : null}
 					${entries.map((text) => html`
 						<li
 							role="option"
@@ -1210,19 +1211,19 @@ export default class Composer extends Component {
 			let uploadButton = null;
 			if (this.canUploadFiles()) {
 				uploadButton = html`
-					<button type="button" onClick=${() => this.uploadTextAndSend()}>Upload as a text file</button>
+					<button type="button" onClick=${() => this.uploadTextAndSend()}>${t("Upload as a text file")}</button>
 				`;
 			}
 			longPrompt = html`
-				<div class="composer-prompt" role="alertdialog" aria-label="Long message">
-					<div class="composer-prompt-text">This message will be sent as <strong>${count}</strong> separate IRC lines.</div>
+				<div class="composer-prompt" role="alertdialog" aria-label=${t("Long message")}>
+					<div class="composer-prompt-text">${tx("This message will be sent as {count} separate IRC lines.", { count: html`<strong>${count}</strong>` })}</div>
 					<div class="composer-prompt-actions">
-						<button type="button" onClick=${() => this.sendText(this.state.text)}>Send as ${count} messages</button>
+						<button type="button" onClick=${() => this.sendText(this.state.text)}>${t("Send as {n} messages", { n: count })}</button>
 						${uploadButton}
 						<button type="button" class="secondary" onClick=${() => {
 							this.setState({ longPrompt: null });
 							this.textInput.current?.focus();
-						}}>Keep editing</button>
+						}}>${t("Keep editing")}</button>
 					</div>
 				</div>
 			`;
@@ -1233,11 +1234,11 @@ export default class Composer extends Component {
 		if (nicks.length > 0) {
 			let who;
 			if (nicks.length === 1) {
-				who = html`<strong>${nicks[0]}</strong> is typing…`;
+				who = tx("{nick} is typing…", { nick: html`<strong>${nicks[0]}</strong>` });
 			} else if (nicks.length === 2) {
-				who = html`<strong>${nicks[0]}</strong> and <strong>${nicks[1]}</strong> are typing…`;
+				who = tx("{nick1} and {nick2} are typing…", { nick1: html`<strong>${nicks[0]}</strong>`, nick2: html`<strong>${nicks[1]}</strong>` });
 			} else {
-				who = "Several people are typing…";
+				who = t("Several people are typing…");
 			}
 			typingLine = html`<div class="composer-typing" aria-live="polite">${who}</div>`;
 		}

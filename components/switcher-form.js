@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import { t } from "../lib/i18n.js";
 import { BufferType, getBufferURL, getServerName } from "../state.js";
 import * as irc from "../lib/irc.js";
 
@@ -158,7 +159,7 @@ export default class SwitcherForm extends Component {
 					type="search"
 					name="query"
 					value=${this.state.query}
-					placeholder="Filter"
+					placeholder=${t("Filter")}
 					autocomplete="off"
 					autofocus
 				/>

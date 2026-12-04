@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import { t } from "../lib/i18n.js";
 import { COLORS } from "../lib/ansi.js";
 
 // mIRC control codes, see https://modern.ircdocs.horse/formatting.html
@@ -21,7 +22,7 @@ const BASE_NAMES = [
 ];
 
 function colorName(i) {
-	return i < BASE_NAMES.length ? `${i} (${BASE_NAMES[i]})` : String(i);
+	return i < BASE_NAMES.length ? `${i} (${t(BASE_NAMES[i])})` : String(i);
 }
 
 // IRCCloud-style formatting panel shown above the composer. It only picks
@@ -36,8 +37,8 @@ export default class Formatter extends Component {
 				type="button"
 				class="formatter-swatch"
 				style="background: ${COLORS[i]}"
-				title=${"Colour " + colorName(i)}
-				aria-label=${"Colour " + colorName(i)}
+				title=${t("Colour {name}", { name: colorName(i) })}
+				aria-label=${t("Colour {name}", { name: colorName(i) })}
 				onMouseDown=${(event) => event.preventDefault()}
 				onClick=${() => onColor(i, this.state.target)}
 			></button>
@@ -61,25 +62,25 @@ export default class Formatter extends Component {
 				onMouseDown=${keep} onClick=${() => onFormat(name)}>${label}</button>
 		`;
 		return html`
-			<div class="formatter" role="dialog" aria-label="Text formatting">
+			<div class="formatter" role="dialog" aria-label=${t("Text formatting")}>
 				<div class="formatter-row">
-					${styleButton("bold", "B", "Bold (Ctrl+B)", "b")}
-					${styleButton("italic", "I", "Italic (Ctrl+I)", "i")}
-					${styleButton("underline", "U", "Underline (Ctrl+U)", "u")}
-					${styleButton("strike", "S", "Strikethrough", "s")}
-					${styleButton("reset", "⌀", "Clear formatting (Ctrl+O)", "reset")}
+					${styleButton("bold", "B", t("Bold (Ctrl+B)"), "b")}
+					${styleButton("italic", "I", t("Italic (Ctrl+I)"), "i")}
+					${styleButton("underline", "U", t("Underline (Ctrl+U)"), "u")}
+					${styleButton("strike", "S", t("Strikethrough"), "s")}
+					${styleButton("reset", "⌀", t("Clear formatting (Ctrl+O)"), "reset")}
 					<div class="formatter-tabs" role="tablist">
 						<button type="button" role="tab" aria-selected=${this.state.target === "fg"}
-							onMouseDown=${keep} onClick=${() => this.setState({ target: "fg" })}>Text</button>
+							onMouseDown=${keep} onClick=${() => this.setState({ target: "fg" })}>${t("Text")}</button>
 						<button type="button" role="tab" aria-selected=${this.state.target === "bg"}
-							onMouseDown=${keep} onClick=${() => this.setState({ target: "bg" })}>Background</button>
+							onMouseDown=${keep} onClick=${() => this.setState({ target: "bg" })}>${t("Background")}</button>
 					</div>
 				</div>
 				<div class="formatter-swatches">${base}</div>
 				${extended}
 				<button type="button" class="formatter-more" onMouseDown=${keep}
 					onClick=${() => this.setState((s) => ({ more: !s.more }))}
-				>${this.state.more ? "Fewer colours" : "More colours"}</button>
+				>${this.state.more ? t("Fewer colours") : t("More colours")}</button>
 			</div>
 		`;
 	}

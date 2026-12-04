@@ -1,4 +1,5 @@
 import { html, Component, createRef } from "../lib/index.js";
+import { t } from "../lib/i18n.js";
 
 // Sidebar radio player (config.json "radio"), inspired by
 // ItsOnlyBinary/kiwiirc-plugin-radio (Apache-2.0) plus a now-playing title.
@@ -229,7 +230,7 @@ export default class Radio extends Component {
 		let name;
 		if (stations.length > 1) {
 			name = html`
-				<select class="radio-station" value=${this.state.index} onChange=${this.handleStation} aria-label="Station">
+				<select class="radio-station" value=${this.state.index} onChange=${this.handleStation} aria-label=${t("Station")}>
 					${stations.map((s, i) => html`<option value=${i}>${s.name}</option>`)}
 				</select>
 			`;
@@ -246,7 +247,7 @@ export default class Radio extends Component {
 			`);
 		}
 
-		let title = this.state.error ? "Playback failed" : this.state.title;
+		let title = this.state.error ? t("Playback failed") : this.state.title;
 
 		return html`
 			<div class="radio ${this.state.playing ? "playing" : ""}" ref=${this.root}>
@@ -255,13 +256,13 @@ export default class Radio extends Component {
 					${title ? html`<div class="radio-title" ref=${this.titleBox}><span ref=${this.titleText}>${title}</span></div>` : null}
 				</div>
 				<div class="radio-controls">
-					<button type="button" class="radio-play" onClick=${this.togglePlay} aria-label=${this.state.playing ? "Stop" : "Play"}>
+					<button type="button" class="radio-play" onClick=${this.togglePlay} aria-label=${this.state.playing ? t("Stop") : t("Play")}>
 						${this.state.playing ? stopIcon : playIcon}
 					</button>
-					<button type="button" class="radio-mute" onClick=${this.toggleMute} aria-label=${this.state.muted ? "Unmute" : "Mute"} title=${this.state.muted ? "Unmute" : "Mute"}>
+					<button type="button" class="radio-mute" onClick=${this.toggleMute} aria-label=${this.state.muted ? t("Unmute") : t("Mute")} title=${this.state.muted ? t("Unmute") : t("Mute")}>
 						${this.state.muted || this.state.volume === 0 ? mutedIcon : volumeIcon}
 					</button>
-					<input type="range" min="0" max="1" step="0.05" value=${this.state.volume} onInput=${this.handleVolume} aria-label="Volume"/>
+					<input type="range" min="0" max="1" step="0.05" value=${this.state.volume} onInput=${this.handleVolume} aria-label=${t("Volume")}/>
 					${channels}
 				</div>
 				<audio ref=${this.audio} preload="none"></audio>

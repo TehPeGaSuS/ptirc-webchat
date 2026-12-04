@@ -4,27 +4,28 @@ import Membership from "./membership.js";
 import Avatar from "./avatar.js";
 import * as irc from "../lib/irc.js";
 import { normalizeIgnoreMask } from "../lib/usermask.js";
+import { t } from "../lib/i18n.js";
 
 // Actions offered for a nick; op ones only when we hold the rank.
 export function memberActions(nick, membership, myMembership, ignored) {
 	let items = [
-		["query", "Private message"],
-		["whois", "Whois"],
-		["mention", "Mention"],
-		ignored ? ["unignore", "Unignore"] : ["ignore", "Ignore"],
+		["query", t("Private message")],
+		["whois", t("Whois")],
+		["mention", t("Mention")],
+		ignored ? ["unignore", t("Unignore")] : ["ignore", t("Ignore")],
 	];
 	let isOp = /[~&@]/.test(myMembership);
 	let isHalfop = isOp || myMembership.includes("%");
 	if (isHalfop) {
 		items.push(null);
 		if (isOp) {
-			items.push(membership.includes("@") ? ["deop", "Remove op"] : ["op", "Give op"]);
-			items.push(membership.includes("%") ? ["dehalfop", "Remove halfop"] : ["halfop", "Give halfop"]);
+			items.push(membership.includes("@") ? ["deop", t("Remove op")] : ["op", t("Give op")]);
+			items.push(membership.includes("%") ? ["dehalfop", t("Remove halfop")] : ["halfop", t("Give halfop")]);
 		}
-		items.push(membership.includes("+") ? ["devoice", "Remove voice"] : ["voice", "Give voice"]);
-		items.push(["kick", "Kick", true]);
-		items.push(["ban", "Ban", true]);
-		items.push(["kickban", "Kick + ban", true]);
+		items.push(membership.includes("+") ? ["devoice", t("Remove voice")] : ["voice", t("Give voice")]);
+		items.push(["kick", t("Kick"), true]);
+		items.push(["ban", t("Ban"), true]);
+		items.push(["kickban", t("Kick + ban"), true]);
 	}
 	return items;
 }
@@ -129,12 +130,12 @@ class MemberItem extends Component {
 			}
 
 			if (user.account) {
-				title += `\nAuthenticated as ${user.account}`;
+				title += "\n" + t("Authenticated as {account}", { account: user.account });
 			}
 
 			if (user.away) {
 				classes.push("away");
-				title += "\nAway";
+				title += "\n" + t("Away");
 			}
 		}
 
@@ -247,7 +248,7 @@ export default class MemberList extends Component {
 		let grouped = RANKS.filter((rank) => groups.get(rank.prefix).length > 0).map((rank) => html`
 			<li class="member-group" data-rank=${rank.name} key=${"group-" + rank.name}>
 				<div class="member-group-header">
-					<span>${rank.label}</span>
+					<span>${t(rank.label)}</span>
 					<span>${rank.prefix ? rank.prefix + " " : ""}${groups.get(rank.prefix).length}</span>
 				</div>
 				<ul>${groups.get(rank.prefix).map(item)}</ul>

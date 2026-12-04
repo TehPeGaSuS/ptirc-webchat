@@ -426,29 +426,29 @@ html[data-theme="cloud"] #connect form > button {
 	width: 100%;
 }
 
-html[data-theme="cloud"] #theme-switcher summary,
-html[data-theme="cloud"] #theme-switcher ul {
+html[data-theme="cloud"] .pill-switcher summary,
+html[data-theme="cloud"] .pill-switcher ul {
 	background: var(--cloud-surface);
 	color: var(--main-color);
 	border: 1px solid var(--cloud-border);
 }
 
-html[data-theme="cloud"] #theme-switcher summary {
+html[data-theme="cloud"] .pill-switcher summary {
 	padding: 7px 12px;
 	box-shadow: 0 2px 6px var(--cloud-shadow);
 }
 
-html[data-theme="cloud"] #theme-switcher ul {
+html[data-theme="cloud"] .pill-switcher ul {
 	border-top: 0;
 }
 
-html[data-theme="cloud"] #theme-switcher ul button {
+html[data-theme="cloud"] .pill-switcher ul button {
 	color: var(--main-color);
 	background: transparent;
 	border-radius: 6px;
 }
 
-html[data-theme="cloud"] #theme-switcher ul button:hover {
+html[data-theme="cloud"] .pill-switcher ul button:hover {
 	background: var(--buffer-button-background-hover);
 }
 

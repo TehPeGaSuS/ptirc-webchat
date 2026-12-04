@@ -1,4 +1,5 @@
 import { html, Component } from "../lib/index.js";
+import { t } from "../lib/i18n.js";
 import PasswordInput from "./password-input.js";
 
 export default class RegisterForm extends Component {
@@ -30,25 +31,25 @@ export default class RegisterForm extends Component {
 		return html`
 			<form onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
 				<label>
-					E-mail:<br/>
+					${t("E-mail:")}<br/>
 					<input
 						type="email"
 						name="email"
 						value=${this.state.email}
 						required=${this.props.emailRequired}
-						placeholder=${this.props.emailRequired ? null : "(optional)"}
+						placeholder=${this.props.emailRequired ? null : t("(optional)")}
 						autofocus
 					/>
 				</label>
 				<br/><br/>
 
 				<label>
-					Password:<br/>
+					${t("Password:")}<br/>
 					<${PasswordInput} name="password" value=${this.state.password} required/>
 				</label>
 				<br/><br/>
 
-				<button>Register</button>
+				<button>${t("Register")}</button>
 			</form>
 		`;
 	}

@@ -2,6 +2,7 @@ import { html, Component } from "../lib/index.js";
 import { linkifyjs } from "../lib/index.js";
 import { strip as stripANSI } from "../lib/ansi.js";
 import { SettingsContext } from "../state.js";
+import { t } from "../lib/i18n.js";
 
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
 const VIDEO_RE = /\.(mp4|webm|mov|m4v|ogv)$/i;
@@ -181,8 +182,8 @@ export default class Previews extends Component {
 									<button
 										type="button"
 										class="preview-close"
-										title="Hide preview"
-										aria-label="Hide preview"
+										title=${t("Hide preview")}
+										aria-label=${t("Hide preview")}
 										onClick=${() => hidePreview(item.href)}
 									>×</button>
 								</div>

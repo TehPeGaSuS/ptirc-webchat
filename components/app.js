@@ -16,7 +16,8 @@ import SearchBar from "./search-bar.js";
 import ChannelModes from "./channel-modes.js";
 import ConfirmOpenBuffer from "./confirm-open-buffer.js";
 import ConnectForm from "./connect-form.js";
-import ThemeSwitcher from "./theme-switcher.js";
+import ThemeSwitcher, { LanguageSwitcher } from "./theme-switcher.js";
+import { initLanguage, t, tn } from "../lib/i18n.js";
 import JoinForm from "./join-form.js";
 import Help from "./help.js";
 import { applyBranding, Logo } from "./branding.js";
@@ -435,6 +436,7 @@ export default class App extends Component {
 	 *   done in fillConnectParams)
 	 */
 	async handleConfig(config) {
+		initLanguage(config.language);
 		if (config.settings && typeof config.settings === "object") {
 			this.defaultSettings = { ...this.defaultSettings, ...config.settings };
 			let settings = { ...this.defaultSettings, ...(store.settings.load() || {}) };
@@ -1101,9 +1103,14 @@ export default class App extends Component {
 				kind = "message";
 			}
 			if (notify && !isDelivered && !irc.parseCTCP(msg)) {
-				let title = "New " + kind + " from " + msg.prefix.name;
-				if (client.isChannel(bufName)) {
-					title += " in " + bufName;
+				let title;
+				let isChan = client.isChannel(bufName);
+				if (kind === "highlight") {
+					title = isChan ? t("New highlight from {nick} in {channel}", { nick: msg.prefix.name, channel: bufName }) : t("New highlight from {nick}", { nick: msg.prefix.name });
+				} else if (kind === "private message") {
+					title = t("New private message from {nick}", { nick: msg.prefix.name });
+				} else {
+					title = isChan ? t("New message from {nick} in {channel}", { nick: msg.prefix.name, channel: bufName }) : t("New message from {nick}", { nick: msg.prefix.name });
 				}
 				let notif = showNotification(title, {
 					body: stripANSI(text),
@@ -1127,13 +1134,13 @@ export default class App extends Component {
 			msgUnread = Unread.HIGHLIGHT;
 
 			let channel = msg.params[1];
-			let notif = new Notification("Invitation to " + channel, {
-				body: msg.prefix.name + " has invited you to " + channel,
+			let notif = new Notification(t("Invitation to {channel}", { channel }), {
+				body: t("{nick} has invited you to {channel}", { nick: msg.prefix.name, channel }),
 				requireInteraction: true,
 				tag: "invite,server=" + serverID + ",from=" + msg.prefix.name + ",channel=" + channel,
 				actions: [{
 					action: "accept",
-					title: "Accept",
+					title: t("Accept"),
 				}],
 			});
 			if (notif) {
@@ -1805,8 +1812,11 @@ export default class App extends Component {
 		let done = () => {
 			pending--;
 			if (pending === 0 && failed.length > 0) {
-				let shown = failed.slice(0, 5).join(", ") + (failed.length > 5 ? ` and ${failed.length - 5} more` : "");
-				this.showError(`Couldn't load missed messages for ${shown}. Scroll up in them to try again.`);
+				let shown = failed.slice(0, 5).join(", ");
+				if (failed.length > 5) {
+					shown = t("{list} and {n} more", { list: shown, n: failed.length - 5 });
+				}
+				this.showError(t("Couldn't load missed messages for {list}. Scroll up in them to try again.", { list: shown }));
 			}
 		};
 		targets.forEach(async (target) => {
@@ -1992,7 +2002,7 @@ export default class App extends Component {
 		let normalized = normalizeIgnoreMask(mask).toLowerCase();
 		let ignores = this.state.ignores.filter((m) => m.toLowerCase() !== normalized);
 		if (ignores.length === this.state.ignores.length) {
-			this.showError(`"${mask}" is not ignored`);
+			this.showError(t("“{mask}” is not ignored", { mask }));
 			return;
 		}
 		store.ignores.put(ignores.length > 0 ? ignores : null);
@@ -2043,10 +2053,10 @@ export default class App extends Component {
 
 	selectionMenu(text) {
 		return {
-			items: [["copy", "Copy"], ["quote", "Quote in reply"]],
+			items: [["copy", t("Copy")], ["quote", t("Quote in reply")]],
 			onSelect: (action) => {
 				if (action === "copy") {
-					navigator.clipboard.writeText(text).catch((err) => this.showError("Copy failed: " + err.message));
+					navigator.clipboard.writeText(text).catch((err) => this.showError(t("Copy failed: {error}", { error: err.message })));
 				} else {
 					this.composer.current?.insertQuote(text);
 				}
@@ -2067,7 +2077,7 @@ export default class App extends Component {
 			let existing = buf && State.getBuffer(this.state, { server: buf.server, name });
 			return {
 				title: name,
-				items: [existing ? ["open", "Open channel"] : ["join", "Join channel"]],
+				items: [existing ? ["open", t("Open channel")] : ["join", t("Join channel")]],
 				onSelect: () => {
 					if (existing) {
 						this.switchBuffer(existing.id);
@@ -2081,11 +2091,11 @@ export default class App extends Component {
 		if (!/^https?:/.test(href)) {
 			return null;
 		}
-		let items = [["open", "Open link"], ["copy", "Copy link"]];
+		let items = [["open", t("Open link")], ["copy", t("Copy link")]];
 		let line = el.closest(".logline");
 		let shown = line && Array.from(line.querySelectorAll(".previews [src]")).some((m) => m.src === href);
 		if (isMediaLink(href)) {
-			items.push(shown ? ["hide-preview", "Hide preview"] : ["preview", "Show preview"]);
+			items.push(shown ? ["hide-preview", t("Hide preview")] : ["preview", t("Show preview")]);
 		}
 		return {
 			items,
@@ -2095,7 +2105,7 @@ export default class App extends Component {
 					window.open(href, "_blank", "noopener,noreferrer");
 					break;
 				case "copy":
-					navigator.clipboard.writeText(href).catch((err) => this.showError("Copy failed: " + err.message));
+					navigator.clipboard.writeText(href).catch((err) => this.showError(t("Copy failed: {error}", { error: err.message })));
 					break;
 				case "preview":
 					forcePreview(href);
@@ -2111,21 +2121,21 @@ export default class App extends Component {
 	// Extra items for a right-click on empty space in the message area.
 	logMenuItems() {
 		let buf = this.state.buffers.get(this.state.activeBuffer);
-		let items = [["search", "Search…"]];
+		let items = [["search", t("Search…")]];
 		if (document.querySelector("#buffer .unread-separator")) {
-			items.push(["jump-unread", "Jump to first unread"]);
+			items.push(["jump-unread", t("Jump to first unread")]);
 		}
 		let log = document.getElementById("buffer");
 		if (log && log.scrollHeight - log.scrollTop - log.clientHeight > 40) {
-			items.push(["jump-bottom", "Jump to the bottom"]);
+			items.push(["jump-bottom", t("Jump to the bottom")]);
 		}
 		let client = buf && this.clients.get(buf.server);
 		if (buf && buf.type !== BufferType.SERVER && client
 			&& client.caps.enabled.has("draft/chathistory") && client.caps.enabled.has("server-time")
 			&& !this.endOfHistory.get(buf.id)) {
-			items.push(["load-older", "Load older messages"]);
+			items.push(["load-older", t("Load older messages")]);
 		}
-		items.push(null, ["save", "Save text…"], ["clear", "Clear window"]);
+		items.push(null, ["save", t("Save text…")], ["clear", t("Clear window")]);
 		return items;
 	}
 
@@ -2158,12 +2168,12 @@ export default class App extends Component {
 		let mine = (client && buf.members.get(client.nick)) || "";
 		let items = [];
 		if (buf.topic) {
-			items.push(["copy", "Copy topic"]);
+			items.push(["copy", t("Copy topic")]);
 		}
 		// +t (when we know it) needs halfop or more; without +t anyone can
 		let topicLocked = !buf.chanModes || buf.chanModes.has("t");
 		if (!topicLocked || /[~&@%]/.test(mine)) {
-			items.push(["edit", "Edit topic"]);
+			items.push(["edit", t("Edit topic")]);
 		}
 		if (items.length === 0) {
 			return null;
@@ -2172,7 +2182,7 @@ export default class App extends Component {
 			items,
 			onSelect: (action) => {
 				if (action === "copy") {
-					navigator.clipboard.writeText(stripANSI(buf.topic)).catch((err) => this.showError("Copy failed: " + err.message));
+					navigator.clipboard.writeText(stripANSI(buf.topic)).catch((err) => this.showError(t("Copy failed: {error}", { error: err.message })));
 				} else {
 					this.composer.current?.setText(`/topic ${buf.topic || ""}`);
 				}
@@ -2217,27 +2227,27 @@ export default class App extends Component {
 		}
 		let items = [];
 		if (buf.unread !== Unread.NONE) {
-			items.push(["read", "Mark as read"]);
+			items.push(["read", t("Mark as read")]);
 		}
 		if (buf.type !== BufferType.SERVER) {
 			let muted = this.getNotifyLevel(buf.server, buf.name) === "mute";
-			items.push(muted ? ["unmute", "Unmute"] : ["mute", "Mute"]);
-			items.push(["options", "Display options…"]);
+			items.push(muted ? ["unmute", t("Unmute")] : ["mute", t("Mute")]);
+			items.push(["options", t("Display options…")]);
 		}
 		if (buf.type === BufferType.NICK) {
-			items.push(["whois", "Whois"]);
+			items.push(["whois", t("Whois")]);
 		}
 		if (buf.type === BufferType.CHANNEL) {
-			items.push(["modes", "Channel modes…"]);
+			items.push(["modes", t("Channel modes…")]);
 			// Services' autojoin (NickServ AJOIN), so the channel follows
 			// the account to any client; only when logged in.
 			if (this.state.servers.get(buf.server)?.account) {
-				items.push(["ajoin-add", "Add to account autojoin"], ["ajoin-del", "Remove from account autojoin"]);
+				items.push(["ajoin-add", t("Add to account autojoin")], ["ajoin-del", t("Remove from account autojoin")]);
 			}
 		}
 		items.push(null);
-		let closeLabel = { [BufferType.CHANNEL]: "Leave channel", [BufferType.NICK]: "Close conversation", [BufferType.SERVER]: "Disconnect" };
-		items.push(["close", closeLabel[buf.type] || "Close", true]);
+		let closeLabel = { [BufferType.CHANNEL]: t("Leave channel"), [BufferType.NICK]: t("Close conversation"), [BufferType.SERVER]: t("Disconnect") };
+		items.push(["close", closeLabel[buf.type] || t("Close"), true]);
 		let title = buf.type === BufferType.SERVER ? getServerName(this.state.servers.get(buf.server), this.state.bouncerNetworks.get(this.state.servers.get(buf.server)?.bouncerNetID)) : buf.name;
 		return { title, items, onSelect: (action) => this.handleBufferMenuAction(action, buf) };
 	}
@@ -2504,7 +2514,7 @@ export default class App extends Component {
 			if (this.state.settings.sendUnknownCommands) {
 				this.sendRawCommand(name, args);
 			} else {
-				this.showError(`Unknown command "${name}" (run "/help" to get a command list)`);
+				this.showError(t("Unknown command “{name}” (run “/help” to get a command list)", { name }));
 			}
 			return;
 		}
@@ -2524,12 +2534,12 @@ export default class App extends Component {
 	sendRawCommand(name, args) {
 		let buf = this.state.buffers.get(this.state.activeBuffer);
 		if (!buf) {
-			this.showError("Not in a buffer");
+			this.showError(t("Not in a buffer"));
 			return;
 		}
 		let client = this.clients.get(buf.server);
 		if (!client) {
-			this.showError("Not connected to server");
+			this.showError(t("Not connected to server"));
 			return;
 		}
 
@@ -2542,7 +2552,8 @@ export default class App extends Component {
 		try {
 			msg = irc.parseMessage(raw);
 		} catch (error) {
-			this.showError(new Error("Failed to parse command", { cause: error }).message);
+			console.error("Failed to parse command:", error);
+			this.showError(t("Failed to parse command"));
 			return;
 		}
 
@@ -2551,7 +2562,7 @@ export default class App extends Component {
 
 	privmsg(target, text) {
 		if (target === SERVER_BUFFER) {
-			this.showError("Cannot send message in server buffer");
+			this.showError(t("Cannot send message in server buffer"));
 			return;
 		}
 
@@ -2621,12 +2632,12 @@ export default class App extends Component {
 		}
 		switch (buf.type) {
 		case BufferType.CHANNEL:
-			return !buf.joined || window.confirm(`Leave ${buf.name}?`);
+			return !buf.joined || window.confirm(t("Leave {channel}?", { channel: buf.name }));
 		case BufferType.SERVER:
 		{
 			let server = this.state.servers.get(buf.server);
 			let net = server && this.state.bouncerNetworks.get(server.bouncerNetID);
-			return window.confirm(`Disconnect from ${(server && getServerName(server, net)) || "the server"}?`);
+			return window.confirm(server ? t("Disconnect from {name}?", { name: getServerName(server, net) }) : t("Disconnect from the server?"));
 		}
 		default:
 			return true;
@@ -2737,10 +2748,10 @@ export default class App extends Component {
 		let cfg = this.config.avatars;
 		let client = this.clients.get(serverID);
 		if (!cfg || !cfg.url || !client) {
-			throw new Error("Avatars aren't set up on this webchat");
+			throw new Error(t("Avatars aren't set up on this webchat"));
 		}
 		if (!client.caps.enabled.has("draft/metadata")) {
-			throw new Error("This IRC server doesn't support avatars (no metadata)");
+			throw new Error(t("This IRC server doesn't support avatars (no metadata)"));
 		}
 		let form = new FormData();
 		form.append("file", file, file.name);
@@ -2753,11 +2764,11 @@ export default class App extends Component {
 		let resp = await fetch(cfg.url, { method: "POST", body: form });
 		let text = (await resp.text()).trim();
 		if (!resp.ok) {
-			throw new Error(text.split("\n")[0].slice(0, 200) || `Avatar upload failed (HTTP ${resp.status})`);
+			throw new Error(text.split("\n")[0].slice(0, 200) || t("Avatar upload failed (HTTP {status})", { status: resp.status }));
 		}
 		let url = text.split(/\s+/)[0];
 		if (!/^https:\/\//.test(url)) {
-			throw new Error("The avatar host returned no URL");
+			throw new Error(t("The avatar host returned no URL"));
 		}
 		client.send({ command: "METADATA", params: ["*", "SET", "avatar", url] });
 		this.touchedAvatars = this.touchedAvatars || new Set();
@@ -2806,7 +2817,7 @@ export default class App extends Component {
 		if (this.state.call && this.state.call.server === buf.server && this.state.call.name === buf.name) {
 			room = this.state.call.room;
 		} else {
-			if (this.state.call && !window.confirm(`Leave the call in ${this.state.call.name}?`)) {
+			if (this.state.call && !window.confirm(t("Leave the call in {name}?", { name: this.state.call.name }))) {
 				return;
 			}
 			room = callRoom(buf, isChannel);
@@ -3312,10 +3323,13 @@ export default class App extends Component {
 			let connecting = status === ServerStatus.CONNECTING || status === ServerStatus.REGISTERING;
 			return html`
 				<section id="connect">
-					<${ThemeSwitcher}
-						theme=${this.state.settings.theme}
-						onChange=${this.handleThemeSwitcherChange}
-					/>
+					<div class="connect-switchers">
+						<${LanguageSwitcher}/>
+						<${ThemeSwitcher}
+							theme=${this.state.settings.theme}
+							onChange=${this.handleThemeSwitcherChange}
+						/>
+					</div>
 					<${ConnectForm}
 						error=${this.state.error}
 						params=${this.state.connectParams}
@@ -3373,7 +3387,7 @@ export default class App extends Component {
 					id="member-list"
 					class=${this.state.openPanels.memberList ? "expand" : ""}
 					role="complementary"
-					aria-label="Members list"
+					aria-label=${t("Members list")}
 				>
 					<button
 						class="expander"
@@ -3384,7 +3398,7 @@ export default class App extends Component {
 					</button>
 					<section>
 						<section id="member-list-header">
-							${activeBuffer.members.size} users
+							${tn(activeBuffer.members.size, "1 user", "{n} users")}
 						</section>
 						<${MemberList}
 							members=${activeBuffer.members}
@@ -3406,7 +3420,7 @@ export default class App extends Component {
 		switch (this.state.dialog) {
 		case "network":
 			let isNew = !dialogData.id;
-			let title = isNew ? "Add network" : "Edit network";
+			let title = isNew ? t("Add network") : t("Edit network");
 			dialog = html`
 				<${Dialog} title=${title} onDismiss=${this.dismissDialog}>
 					<${NetworkForm}
@@ -3421,14 +3435,14 @@ export default class App extends Component {
 			break;
 		case "help":
 			dialog = html`
-				<${Dialog} title="Help" onDismiss=${this.dismissDialog}>
+				<${Dialog} title=${t("Help")} onDismiss=${this.dismissDialog}>
 					<${Help} branding=${this.config.branding}/>
 				</>
 			`;
 			break;
 		case "join":
 			dialog = html`
-				<${Dialog} title="Join channel" onDismiss=${this.dismissDialog}>
+				<${Dialog} title=${t("Join channel")} onDismiss=${this.dismissDialog}>
 					<${JoinForm} channel=${dialogData.channel} onSubmit=${this.handleJoinSubmit}/>
 				</>
 			`;
@@ -3441,7 +3455,7 @@ export default class App extends Component {
 				bouncerNetwork = this.state.bouncerNetworks.get(server.bouncerNetID);
 			}
 			dialog = html`
-				<${Dialog} title="Open buffer">
+				<${Dialog} title=${t("Open buffer")}>
 					<${ConfirmOpenBuffer}
 						name=${dialogData.name}
 						client=${client}
@@ -3454,49 +3468,49 @@ export default class App extends Component {
 			break;
 		case "auth":
 			if (dialogData.loading) {
-				dialogBody = html`<p>Logging in…</p>`;
+				dialogBody = html`<p>${t("Logging in…")}</p>`;
 			} else {
 				dialogBody = html`
 					<${AuthForm} username=${dialogData.username} onSubmit=${this.handleAuthSubmit}/>
 				`;
 			}
 			dialog = html`
-				<${Dialog} title="Login to ${getServerName(activeServer, activeBouncerNetwork)}" onDismiss=${this.dismissDialog}>
+				<${Dialog} title=${t("Login to {name}", { name: getServerName(activeServer, activeBouncerNetwork) })} onDismiss=${this.dismissDialog}>
 					${dialogBody}
 				</>
 			`;
 			break;
 		case "register":
 			if (dialogData.loading) {
-				dialogBody = html`<p>Creating account…</p>`;
+				dialogBody = html`<p>${t("Creating account…")}</p>`;
 			} else {
 				dialogBody = html`
 					<${RegisterForm} emailRequired=${dialogData.emailRequired} onSubmit=${this.handleRegisterSubmit}/>
 				`;
 			}
 			dialog = html`
-				<${Dialog} title="Register a new ${getServerName(activeServer, activeBouncerNetwork)} account" onDismiss=${this.dismissDialog}>
+				<${Dialog} title=${t("Register a new {name} account", { name: getServerName(activeServer, activeBouncerNetwork) })} onDismiss=${this.dismissDialog}>
 					${dialogBody}
 				</>
 			`;
 			break;
 		case "verify":
 			if (dialogData.loading) {
-				dialogBody = html`<p>Verifying account…</p>`;
+				dialogBody = html`<p>${t("Verifying account…")}</p>`;
 			} else {
 				dialogBody = html`
 					<${VerifyForm} account=${dialogData.account} message=${dialogData.message} onSubmit=${this.handleVerifySubmit}/>
 				`;
 			}
 			dialog = html`
-				<${Dialog} title="Verify ${getServerName(activeServer, activeBouncerNetwork)} account" onDismiss=${this.dismissDialog}>
+				<${Dialog} title=${t("Verify {name} account", { name: getServerName(activeServer, activeBouncerNetwork) })} onDismiss=${this.dismissDialog}>
 					${dialogBody}
 				</>
 			`;
 			break;
 		case "settings":
 			dialog = html`
-				<${Dialog} title="Settings" onDismiss=${this.dismissDialog}>
+				<${Dialog} title=${t("Settings")} onDismiss=${this.dismissDialog}>
 					<${SettingsForm}
 						settings=${this.state.settings}
 						showProtocolHandler=${dialogData.showProtocolHandler}
@@ -3521,7 +3535,7 @@ export default class App extends Component {
 			}
 			let mine = buf.members.get(client.nick) || "";
 			dialog = html`
-				<${Dialog} title=${"Modes of " + buf.name} onDismiss=${this.dismissDialog}>
+				<${Dialog} title=${t("Modes of {channel}", { channel: buf.name })} onDismiss=${this.dismissDialog}>
 					<${ChannelModes}
 						buffer=${buf}
 						chanModes=${client.isupport.chanModes()}
@@ -3544,7 +3558,7 @@ export default class App extends Component {
 		}
 		case "display-options":
 			dialog = html`
-				<${Dialog} title="Display options" onDismiss=${this.dismissDialog}>
+				<${Dialog} title=${t("Display options")} onDismiss=${this.dismissDialog}>
 					<${BufferSettingsForm}
 						name=${dialogData.name}
 						effective=${this.effectiveSettings(dialogData.server, dialogData.name)}
@@ -3564,7 +3578,7 @@ export default class App extends Component {
 			break;
 		case "switch":
 			dialog = html`
-				<${Dialog} title="Switch to a channel or user" onDismiss=${this.dismissDialog}>
+				<${Dialog} title=${t("Switch to a channel or user")} onDismiss=${this.dismissDialog}>
 					<${SwitcherForm}
 						buffers=${this.state.buffers}
 						servers=${this.state.servers}
@@ -3616,7 +3630,7 @@ export default class App extends Component {
 				<button
 					type="button"
 					class="drawer-backdrop"
-					aria-label="Close panel"
+					aria-label=${t("Close panel")}
 					onClick=${() => {
 						this.closeBufferList();
 						this.closeMemberList();
