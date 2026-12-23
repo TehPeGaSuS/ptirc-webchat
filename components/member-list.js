@@ -199,7 +199,7 @@ const RANKS = [
 	{ prefix: "@", name: "operator", label: "Ops" },
 	{ prefix: "%", name: "halfop", label: "Halfops" },
 	{ prefix: "+", name: "voice", label: "Voiced" },
-	{ prefix: "", name: "member", label: "Members" },
+	{ prefix: "", name: "member", label: "Normal" },
 ];
 
 export default class MemberList extends Component {
