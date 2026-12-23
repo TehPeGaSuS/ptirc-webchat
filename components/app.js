@@ -2302,7 +2302,7 @@ export default class App extends Component {
 			break;
 		case "ajoin-add":
 		case "ajoin-del":
-			this.clients.get(buf.server)?.send({ command: "PRIVMSG", params: ["NickServ", `AJOIN ${action === "ajoin-add" ? "ADD" : "DEL"} ${buf.name}`] });
+			this.clients.get(buf.server)?.send({ command: "NICKSERV", params: ["AJOIN", action === "ajoin-add" ? "ADD" : "DEL", buf.name] });
 			break;
 		case "close":
 			this.handleBufferListClose(buf.id);
