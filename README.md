@@ -28,8 +28,7 @@ soju-only UI (network management, bouncer uploads) hides itself on a plain ircd.
 
 ## Build & deploy
 
-    npm ci
-    npm run build
+    make        # = npm ci --no-audit --no-fund && npm run build
     cp config.example.json dist/config.json   # then edit
     cp -r img dist/
 
