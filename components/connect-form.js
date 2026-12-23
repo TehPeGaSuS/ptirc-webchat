@@ -163,7 +163,7 @@ export default class ConnectForm extends Component {
 		return html`
 			<form class="connect-public" onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
 				<${Logo} branding=${this.props.branding} className="brand-connect"/>
-				<h2>${tc(cfg.title) || t("Connect to IRC")}</h2>
+				<h2>${tc(cfg.title) || (this.props.branding && this.props.branding.network ? t("Connect to {network}", { network: this.props.branding.network }) : t("Connect to IRC"))}</h2>
 
 				<h3>${t("User preferences")}</h3>
 				<div class="connect-row">

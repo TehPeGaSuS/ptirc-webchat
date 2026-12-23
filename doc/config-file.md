@@ -68,8 +68,8 @@ guest form: nick, editable channel list, "No authentication" / "Username +
 password (SASL PLAIN)" choice, and an optional mandatory agreement checkbox.
 The server URL is always `server.url`, never shown.
 
-- `title` (string, or one per language): form heading, e.g. `Connect to PTirc`,
-  or `{"en-US": "Chat on PTirc", "pt-PT": "Conversar no PTirc"}`.
+- `title` (string, or one per language): form heading, overriding the
+  translated "Connect to <branding.network>", e.g. `Chat on PTirc`, or `{"en-US": "Chat on PTirc", "pt-PT": "Conversar no PTirc"}`.
 - `agreement` (object): `privacy` and/or `terms` URLs; when set, the user must
   tick "I agree to the Privacy Policy and the Terms of Service".
 
@@ -98,6 +98,7 @@ The server URL is always `server.url`, never shown.
 ```json
 "branding": {
 	"name": "PTirc Webchat",
+	"network": "PTirc",
 	"logo": "img/logo.svg",
 	"logoDark": "img/logo-inverted.svg",
 	"favicon": "img/favicon.svg",
@@ -107,7 +108,9 @@ The server URL is always `server.url`, never shown.
 }
 ```
 
-All optional. `name` sets the page title; `logo` shows on the connect page and
+All optional. `name` sets the page title; `network` is the short network
+name in the connect heading ("Connect to PTirc", translated; without it
+"Connect to IRC", and `connect.title` overrides both); `logo` shows on the connect page and
 at the top of the sidebar (`logoDark` when the system is in dark mode, `url`
 makes it a link; set `sidebarLogo: true` to also show it above the radio in
 the sidebar); `accent` colours the Connect button, radio slider and the
