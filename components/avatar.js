@@ -17,11 +17,14 @@ export function nickColorIndex(nick) {
 //   allow:    URL prefixes an "avatar" METADATA value may point to (our own
 //             avatar host). Anything else is ignored: a raw client can set
 //             any URL, e.g. a tracking pixel that logs every viewer's IP.
+//   anyHttps: accept any https: URL. Off by default: every host named in an
+//             avatar then sees the IP of everyone who sees that nick, and
+//             nobody vets what the pictures show.
 //   irccloud: show IRCCloud users' own avatars, found from their uid/sid
 //             ident. Only safe where the network kills fake IRCCloud idents.
 //   gravatar: show the Gravatar of an email address in the realname (a
 //             habit some clients cater for). Only its SHA-256 hash is sent.
-let config = { allow: [], irccloud: false, gravatar: false };
+let config = { allow: [], anyHttps: false, irccloud: false, gravatar: false };
 
 export function setAvatarConfig(cfg) {
 	cfg = cfg || {};
@@ -33,7 +36,7 @@ export function setAvatarConfig(cfg) {
 			// ignore a broken entry
 		}
 	}
-	config = { allow, irccloud: cfg.irccloud === true, gravatar: cfg.gravatar === true };
+	config = { allow, anyHttps: cfg.anyHttps === true, irccloud: cfg.irccloud === true, gravatar: cfg.gravatar === true };
 }
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
@@ -83,7 +86,7 @@ export function isAllowedAvatar(value) {
 	} catch {
 		return false;
 	}
-	return url.protocol === "https:" && config.allow.some((p) => url.href.startsWith(p));
+	return url.protocol === "https:" && (config.anyHttps || config.allow.some((p) => url.href.startsWith(p)));
 }
 
 export function avatarURL(user) {

@@ -181,6 +181,10 @@ ircv3-metadata-db to keep them per account).
   Anything else is ignored: any IRC client can set `avatar` to any URL,
   including a tracking image that logs the IP of everyone who sees it. Empty
   or missing: no metadata avatars are shown.
+- `anyHttps`: accept an avatar from any `https:` URL, not only `allow`.
+  Off by default. Avatars load without anyone clicking, so every host named
+  in one sees the IP (and online times) of everyone who sees that nick, and
+  an unpleasant picture shows next to every message until an op acts.
 - `irccloud`: show IRCCloud users' own IRCCloud avatars, found from their
   `uid<number>`/`sid<number>` ident (loaded from IRCCloud's CDN). **Only turn
   this on if your network kills fake IRCCloud idents**, otherwise anyone can
