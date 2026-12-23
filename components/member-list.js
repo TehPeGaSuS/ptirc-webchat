@@ -191,7 +191,8 @@ function sortMembers(a, b) {
 	return nickA.localeCompare(nickB);
 }
 
-// Membership ranks, highest first; "" is everyone else.
+// Membership ranks, highest first; "" is everyone else. Labels stay in
+// English in every language: they are IRC terms people know.
 const RANKS = [
 	{ prefix: "~", name: "owner", label: "Owners" },
 	{ prefix: "&", name: "admin", label: "Admins" },
@@ -248,7 +249,7 @@ export default class MemberList extends Component {
 		let grouped = RANKS.filter((rank) => groups.get(rank.prefix).length > 0).map((rank) => html`
 			<li class="member-group" data-rank=${rank.name} key=${"group-" + rank.name}>
 				<div class="member-group-header">
-					<span>${t(rank.label)}</span>
+					<span>${rank.label}</span>
 					<span>${rank.prefix ? rank.prefix + " " : ""}${groups.get(rank.prefix).length}</span>
 				</div>
 				<ul>${groups.get(rank.prefix).map(item)}</ul>
