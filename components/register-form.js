@@ -1,5 +1,5 @@
 import { html, Component } from "../lib/index.js";
-import { t } from "../lib/i18n.js";
+import { t, tx } from "../lib/i18n.js";
 import PasswordInput from "./password-input.js";
 
 export default class RegisterForm extends Component {
@@ -30,7 +30,10 @@ export default class RegisterForm extends Component {
 	render() {
 		return html`
 			<form onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
-				<label>
+				${this.props.nick ? html`
+					<p>${tx("Registers your current nickname, {nick}. NickServ's reply shows in the server tab.", { nick: html`<strong>${this.props.nick}</strong>` })}</p>
+				` : null}
+				${this.props.noEmail ? null : html`<label>
 					${t("E-mail:")}<br/>
 					<input
 						type="email"
@@ -41,7 +44,7 @@ export default class RegisterForm extends Component {
 						autofocus
 					/>
 				</label>
-				<br/><br/>
+				<br/><br/>`}
 
 				<label>
 					${t("Password:")}<br/>

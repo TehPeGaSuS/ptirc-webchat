@@ -1577,6 +1577,9 @@ export default class App extends Component {
 		case "761":
 			this.touchOwnAvatar(serverID, msg);
 			break;
+		case "900": // RPL_LOGGEDIN <nick> <prefix> <account> :...
+			this.savePendingRegistration(serverID, msg.params[2]);
+			break;
 		case "774": // ERR_METADATASYNCLATER <target> [<retry-after>]: too much at once
 			target = msg.params[1];
 			setTimeout(() => {
@@ -2205,8 +2208,15 @@ export default class App extends Component {
 	nickMenu(nick) {
 		let buf = this.state.buffers.get(this.state.activeBuffer);
 		let client = buf && this.clients.get(buf.server);
-		if (!client || client.isMyNick(nick)) {
+		if (!client) {
 			return null;
+		}
+		if (client.isMyNick(nick)) {
+			return this.canRegister(buf.server) ? {
+				title: nick,
+				items: [["register", t("Register nickname…")]],
+				onSelect: () => this.handleRegisterClick(buf.server),
+			} : null;
 		}
 		let membership = "", myMembership = "";
 		if (buf.type === BufferType.CHANNEL && buf.members.has(nick)) {
@@ -2244,6 +2254,9 @@ export default class App extends Component {
 			if (this.state.servers.get(buf.server)?.account) {
 				items.push(["ajoin-add", t("Add to account autojoin")], ["ajoin-del", t("Remove from account autojoin")]);
 			}
+		}
+		if (buf.type === BufferType.SERVER && this.canRegister(buf.server)) {
+			items.push(["register", t("Register nickname…")]);
 		}
 		items.push(null);
 		let closeLabel = { [BufferType.CHANNEL]: t("Leave channel"), [BufferType.NICK]: t("Close conversation"), [BufferType.SERVER]: t("Disconnect") };
@@ -2296,6 +2309,9 @@ export default class App extends Component {
 			break;
 		case "whois":
 			this.clients.get(buf.server)?.send({ command: "WHOIS", params: [buf.name] });
+			break;
+		case "register":
+			this.handleRegisterClick(buf.server);
 			break;
 		case "modes":
 			this.openDialog("channel-modes", { id: buf.id });
@@ -3018,13 +3034,33 @@ export default class App extends Component {
 		this.setDialogLoading(promise);
 	}
 
+	// config.json "register": NickServ registration where the server has
+	// no draft/account-registration. Only while not logged in.
+	canRegister(serverID) {
+		let server = this.state.servers.get(serverID);
+		if (!server || server.account || server.status !== ServerStatus.REGISTERED) {
+			return false;
+		}
+		return server.supportsAccountRegistration || Boolean(this.config.register);
+	}
+
 	handleRegisterClick(serverID) {
 		let client = this.clients.get(serverID);
+		let server = this.state.servers.get(serverID);
+		if (!server.supportsAccountRegistration) {
+			let cfg = this.config.register || {};
+			this.openDialog("register", { serverID, nickserv: true, nick: client.nick, emailRequired: cfg.email === "required", noEmail: cfg.email === "none" });
+			return;
+		}
 		let emailRequired = client.checkAccountRegistrationCap("email-required");
 		this.openDialog("register", { emailRequired });
 	}
 
 	handleRegisterSubmit(email, password) {
+		if (this.state.dialogData && this.state.dialogData.nickserv) {
+			this.registerWithNickServ(this.state.dialogData.serverID, email, password);
+			return;
+		}
 		let serverID = State.getActiveServerID(this.state);
 		let client = this.clients.get(serverID);
 		// TODO: show registration status (pending/error) in dialog
@@ -3055,11 +3091,56 @@ export default class App extends Component {
 		this.setDialogLoading(promise);
 	}
 
+	// NickServ answers in NOTICEs, so the outcome shows in the server tab;
+	// the password is only saved for next time once the server says we
+	// are logged in (900), i.e. the registration went through.
+	registerWithNickServ(serverID, email, password) {
+		let client = this.clients.get(serverID);
+		let params = ["REGISTER", password];
+		if (email) {
+			params.push(email);
+		}
+		client.send({ command: "NICKSERV", params });
+		this.pendingRegistration = { serverID, nick: client.nick, password };
+		this.dismissDialog();
+		if ((this.config.register || {}).confirm) {
+			this.openDialog("verify", { serverID, nickserv: true, account: client.nick });
+		}
+	}
+
+	savePendingRegistration(serverID, account) {
+		let pending = this.pendingRegistration;
+		if (!pending || pending.serverID !== serverID) {
+			return;
+		}
+		this.pendingRegistration = null;
+		// A failed REGISTER followed by IDENTIFY to another account must not
+		// save this password for it.
+		let client = this.clients.get(serverID);
+		if (!account || client.cm(account) !== client.cm(pending.nick)) {
+			return;
+		}
+		let firstClient = this.clients.values().next().value;
+		if (this.clients.get(serverID) !== firstClient) {
+			return;
+		}
+		let autoconnect = store.autoconnect.load();
+		if (!autoconnect) {
+			return;
+		}
+		store.autoconnect.put({ ...autoconnect, saslPlain: { username: account, password: pending.password } });
+	}
+
 	handleVerifyClick(account, message) {
 		this.openDialog("verify", { account, message });
 	}
 
 	handleVerifySubmit(code) {
+		if (this.state.dialogData && this.state.dialogData.nickserv) {
+			this.clients.get(this.state.dialogData.serverID)?.send({ command: "NICKSERV", params: ["CONFIRM", "REGISTER", code] });
+			this.dismissDialog();
+			return;
+		}
 		let serverID = State.getActiveServerID(this.state);
 		let client = this.clients.get(serverID);
 		// TODO: display verification status (pending/error) in dialog
@@ -3485,7 +3566,7 @@ export default class App extends Component {
 				dialogBody = html`<p>${t("Creating account…")}</p>`;
 			} else {
 				dialogBody = html`
-					<${RegisterForm} emailRequired=${dialogData.emailRequired} onSubmit=${this.handleRegisterSubmit}/>
+					<${RegisterForm} emailRequired=${dialogData.emailRequired} noEmail=${dialogData.noEmail} nick=${dialogData.nick} onSubmit=${this.handleRegisterSubmit}/>
 				`;
 			}
 			dialog = html`
@@ -3499,7 +3580,7 @@ export default class App extends Component {
 				dialogBody = html`<p>${t("Verifying account…")}</p>`;
 			} else {
 				dialogBody = html`
-					<${VerifyForm} account=${dialogData.account} message=${dialogData.message} onSubmit=${this.handleVerifySubmit}/>
+					<${VerifyForm} account=${dialogData.account} message=${dialogData.message} nickserv=${dialogData.nickserv} onSubmit=${this.handleVerifySubmit}/>
 				`;
 			}
 			dialog = html`

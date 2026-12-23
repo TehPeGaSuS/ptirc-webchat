@@ -155,6 +155,31 @@ polled every 15 s: Icecast `status-json.xsl` (matched by mount), AzuraCast
 must allow CORS from the webchat's origin. `channels` are clickable links that
 join/open the channel.
 
+## Nick registration
+
+```json
+"register": {
+	"email": "required",
+	"confirm": true
+}
+```
+
+Adds "Register nickname…" to the server tab's menu and to the menu on your
+own nick, while you're not logged in. Servers offering IRCv3
+`draft/account-registration` get it without this block (the server then says
+whether an e-mail is needed); this block is for registering through
+NickServ: the webchat sends `NICKSERV REGISTER <password> [<email>]`, and
+NickServ's replies show in the server tab.
+
+- `email`: `"required"`, `"optional"` (the default) or `"none"` (no e-mail
+  field), matching NickServ's `forceemail`.
+- `confirm`: after registering, ask for the e-mailed code and send
+  `NICKSERV CONFIRM REGISTER <code>` (Anope 2.1 and Warden with
+  `registration = "mail"` or `"code"`).
+
+When the server then logs the user in, the password is saved for SASL on
+the next visit if they ticked "Remember me".
+
 ## Avatars
 
 ```json
