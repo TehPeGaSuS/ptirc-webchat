@@ -114,6 +114,11 @@ export default class ConnectForm extends Component {
 		});
 	}
 
+	defaultTitle() {
+		let network = this.props.branding && this.props.branding.network;
+		return network ? t("Connect to {network}", { network }) : t("Connect to IRC");
+	}
+
 	renderPublic() {
 		let cfg = this.props.connect;
 		let disabled = this.props.connecting;
@@ -163,7 +168,7 @@ export default class ConnectForm extends Component {
 		return html`
 			<form class="connect-public" onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
 				<${Logo} branding=${this.props.branding} className="brand-connect"/>
-				<h2>${tc(cfg.title) || (this.props.branding && this.props.branding.network ? t("Connect to {network}", { network: this.props.branding.network }) : t("Connect to IRC"))}</h2>
+				<h2>${tc(cfg.title) || this.defaultTitle()}</h2>
 
 				<h3>${t("User preferences")}</h3>
 				<div class="connect-row">
@@ -275,7 +280,7 @@ export default class ConnectForm extends Component {
 
 		return html`
 			<form onInput=${this.handleInput} onSubmit=${this.handleSubmit}>
-				<h2>${t("Connect to IRC")}</h2>
+				<h2>${this.defaultTitle()}</h2>
 
 				<label>
 					${t("Nickname:")}<br/>
