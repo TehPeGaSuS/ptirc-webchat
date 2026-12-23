@@ -1068,7 +1068,7 @@ export default class Composer extends Component {
 		}
 
 		// WeeChat-style "nick (modes)" in front of the input. Clicking it
-		// starts a /nick command.
+		// opens the own-nick menu (or starts a /nick command without one).
 		let nickLabel = null;
 		if (this.props.nick) {
 			let modes = this.props.userModes ? html` <span class="composer-modes">(+${this.props.userModes})</span>` : null;
@@ -1076,8 +1076,12 @@ export default class Composer extends Component {
 				<button
 					type="button"
 					id="composer-nick"
-					title=${t("Change nickname")}
-					onClick=${() => {
+					title=${this.props.onOwnNickClick ? null : t("Change nickname")}
+					onClick=${(event) => {
+						if (this.props.onOwnNickClick) {
+							this.props.onOwnNickClick(event);
+							return;
+						}
 						this.setState({ text: "/nick " });
 						this.pendingCaret = "/nick ".length;
 						this.textInput.current?.focus();

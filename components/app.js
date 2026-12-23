@@ -19,6 +19,8 @@ import ConnectForm from "./connect-form.js";
 import ThemeSwitcher, { LanguageSwitcher } from "./theme-switcher.js";
 import { initLanguage, t, tn } from "../lib/i18n.js";
 import JoinForm from "./join-form.js";
+import NickForm from "./nick-form.js";
+import WhoisCard from "./whois-card.js";
 import Help from "./help.js";
 import { applyBranding, Logo } from "./branding.js";
 import Radio from "./radio.js";
@@ -1577,6 +1579,28 @@ export default class App extends Component {
 		case "761":
 			this.touchOwnAvatar(serverID, msg);
 			break;
+		case irc.RPL_WHOISUSER:
+		case irc.RPL_WHOISSERVER:
+		case irc.RPL_WHOISOPERATOR:
+		case irc.RPL_WHOISIDLE:
+		case irc.RPL_WHOISCHANNELS:
+		case irc.RPL_WHOISACCOUNT:
+		case irc.RPL_WHOISCOUNTRY:
+		case irc.RPL_WHOISGATEWAY:
+		case irc.RPL_WHOISASN:
+		case irc.RPL_WHOISREGNICK:
+		case irc.RPL_WHOISSPECIAL:
+		case irc.RPL_WHOISBOT:
+		case irc.RPL_WHOISCERTFP:
+		case irc.RPL_WHOISHOST:
+		case irc.RPL_WHOISMODES:
+		case irc.RPL_WHOISSECURE:
+		case irc.RPL_WHOISACTUALLY:
+		case irc.RPL_AWAY:
+		case irc.RPL_ENDOFWHOIS:
+		case irc.ERR_NOSUCHNICK:
+			this.collectWhoisCard(serverID, client, msg);
+			break;
 		case "900": // RPL_LOGGEDIN <nick> <prefix> <account> :...
 			this.savePendingRegistration(serverID, msg.params[2]);
 			break;
@@ -2212,11 +2236,7 @@ export default class App extends Component {
 			return null;
 		}
 		if (client.isMyNick(nick)) {
-			return this.canRegister(buf.server) ? {
-				title: nick,
-				items: [["register", t("Register nickname…")]],
-				onSelect: () => this.handleRegisterClick(buf.server),
-			} : null;
+			return this.ownNickMenu(buf.server);
 		}
 		let membership = "", myMembership = "";
 		if (buf.type === BufferType.CHANNEL && buf.members.has(nick)) {
@@ -2228,6 +2248,63 @@ export default class App extends Component {
 			items: memberActions(nick, membership, myMembership, this.isNickIgnored(nick)),
 			onSelect: (action) => this.handleMemberAction(action, nick),
 		};
+	}
+
+	// A WHOIS the user asked for (menu or /whois) opens a card with the
+	// replies; the lines still go to the server tab as before.
+	startWhoisCard(client, nick) {
+		let serverID = [...this.clients].find(([, c]) => c === client)?.[0];
+		this.whoisCard = { serverID, nick: client.cm(nick), replies: [] };
+	}
+
+	collectWhoisCard(serverID, client, msg) {
+		let card = this.whoisCard;
+		if (!card || card.serverID !== serverID || client.cm(msg.params[1] || "") !== card.nick) {
+			return;
+		}
+		if (msg.command === irc.ERR_NOSUCHNICK) {
+			card.notFound = true;
+			return;
+		}
+		if (msg.command !== irc.RPL_ENDOFWHOIS) {
+			card.replies.push(msg);
+			return;
+		}
+		this.whoisCard = null;
+		this.openDialog("whois", { serverID, nick: msg.params[1], replies: card.replies, notFound: card.notFound });
+	}
+
+	// Our own nick: in the composer (left-click), the log and the user list.
+	ownNickMenu(serverID) {
+		let client = this.clients.get(serverID);
+		if (!client) {
+			return null;
+		}
+		let items = [["nick", t("Change nickname…")]];
+		if (this.canRegister(serverID)) {
+			items.push(["register", t("Register nickname…")]);
+		}
+		return {
+			title: client.nick,
+			items,
+			onSelect: (action) => {
+				if (action === "nick") {
+					this.openDialog("nick", { serverID, nick: client.nick });
+				} else if (action === "register") {
+					this.handleRegisterClick(serverID);
+				}
+			},
+		};
+	}
+
+	handleOwnNickClick(event) {
+		let buf = this.state.buffers.get(this.state.activeBuffer);
+		let menu = buf && this.ownNickMenu(buf.server);
+		if (!menu) {
+			return;
+		}
+		let rect = event.currentTarget.getBoundingClientRect();
+		this.setState({ contextMenu: { ...menu, x: rect.left, y: rect.top } });
 	}
 
 	bufferMenu(id) {
@@ -2254,9 +2331,6 @@ export default class App extends Component {
 			if (this.state.servers.get(buf.server)?.account) {
 				items.push(["ajoin-add", t("Add to account autojoin")], ["ajoin-del", t("Remove from account autojoin")]);
 			}
-		}
-		if (buf.type === BufferType.SERVER && this.canRegister(buf.server)) {
-			items.push(["register", t("Register nickname…")]);
 		}
 		items.push(null);
 		let closeLabel = { [BufferType.CHANNEL]: t("Leave channel"), [BufferType.NICK]: t("Close conversation"), [BufferType.SERVER]: t("Disconnect") };
@@ -2307,12 +2381,14 @@ export default class App extends Component {
 		case "options":
 			this.openDialog("display-options", { server: buf.server, name: buf.name });
 			break;
-		case "whois":
-			this.clients.get(buf.server)?.send({ command: "WHOIS", params: [buf.name] });
+		case "whois": {
+			let client = this.clients.get(buf.server);
+			if (client) {
+				this.startWhoisCard(client, buf.name);
+				client.send({ command: "WHOIS", params: [buf.name] });
+			}
 			break;
-		case "register":
-			this.handleRegisterClick(buf.server);
-			break;
+		}
 		case "modes":
 			this.openDialog("channel-modes", { id: buf.id });
 			break;
@@ -3521,6 +3597,41 @@ export default class App extends Component {
 				</>
 			`;
 			break;
+		case "whois": {
+			let client = this.clients.get(dialogData.serverID);
+			let who = (dialogData.replies.find((m) => m.command === irc.RPL_WHOISUSER) || { params: [] }).params[1] || dialogData.nick;
+			dialog = html`
+				<${Dialog} title=${t("Whois: {nick}", { nick: who })} onDismiss=${this.dismissDialog}>
+					<${WhoisCard}
+						nick=${who}
+						user=${this.state.servers.get(dialogData.serverID)?.users.get(who)}
+						replies=${dialogData.replies}
+						notFound=${dialogData.notFound}
+						memberships=${client ? client.isupport.membershipModes() : null}
+						onChannelClick=${(e) => {
+							this.dismissDialog(); this.handleChannelClick(e); 
+						}}
+						onJoin=${(channel) => {
+							this.dismissDialog(); this.open(channel, dialogData.serverID); 
+						}}
+						onMessage=${() => {
+							this.dismissDialog(); this.open(who, dialogData.serverID); 
+						}}
+					/>
+				</>
+			`;
+			break;
+		}
+		case "nick":
+			dialog = html`
+				<${Dialog} title=${t("Change nickname")} onDismiss=${this.dismissDialog}>
+					<${NickForm} nick=${dialogData.nick} onSubmit=${(nick) => {
+						this.clients.get(dialogData.serverID)?.send({ command: "NICK", params: [nick] });
+						this.dismissDialog();
+					}}/>
+				</>
+			`;
+			break;
 		case "join":
 			dialog = html`
 				<${Dialog} title=${t("Join channel")} onDismiss=${this.dismissDialog}>
@@ -3803,6 +3914,7 @@ export default class App extends Component {
 				onTyping=${(state) => this.sendTyping(state)}
 				typingNicks=${this.activeTypingNicks()}
 				nickPrefix=${composerNickPrefix}
+				onOwnNickClick=${(event) => this.handleOwnNickClick(event)}
 				userModes=${activeServer ? activeServer.userModes : ""}
 			/>
 			${this.state.call ? html`

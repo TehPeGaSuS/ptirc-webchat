@@ -3224,3 +3224,49 @@ html.saving-text #buffer :is(.previews, .avatar) {
 	margin: 0;
 	opacity: 0.75;
 }
+
+/* Whois card */
+.whois-card {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: min(26em, 80vw);
+	max-width: 36em;
+}
+.whois-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 1.15em;
+}
+.whois-head .avatar {
+	display: flex;
+	width: 48px;
+	height: 48px;
+	font-size: 28px;
+}
+.whois-card section h4 {
+	margin: 0 0 2px;
+	font-size: 0.8em;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	opacity: 0.65;
+}
+.whois-card section p {
+	margin: 0;
+}
+.whois-muted {
+	opacity: 0.65;
+}
+.whois-channels {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.whois-actions {
+	display: flex;
+	justify-content: flex-end;
+}

@@ -493,6 +493,7 @@ const commands = [
 			if (!nick) {
 				throw new Error(t("Missing nick"));
 			}
+			app.startWhoisCard(getActiveClient(app), nick);
 			getActiveClient(app).send({ command: "WHOIS", params: [nick] });
 			markServerBufferUnread(app);
 		},
