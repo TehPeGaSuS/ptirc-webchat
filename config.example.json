@@ -20,18 +20,24 @@
 		"ping": 0
 	},
 
-	"_connect": "TheLounge-style guest form. Remove the whole block for the classic gamja form. agreement: privacy and/or terms URLs; when set the checkbox must be ticked to connect.",
+	"_connect": "TheLounge-style guest form. Remove the whole block for the classic gamja form. title (optional): heading, a string or one per language ({\"en-US\": ..., \"pt-PT\": ...}); without it the translated 'Connect to <branding.network>' is used. agreement: privacy and/or terms URLs; when set the checkbox must be ticked to connect.",
 	"connect": {
-		"title": "Connect to PTirc",
 		"agreement": {
 			"privacy": "https://ptirc.org/privacy",
 			"terms": "https://ptirc.org/terms"
 		}
 	},
 
-	"_branding": "All optional. logoDark: used when the system is in dark mode. accent: Connect button, radio, Cloud theme accent. sidebarLogo: also show the logo above the radio in the sidebar (default: connect page only). url: logo link. source: AGPL source link in Help.",
+	"_register": "Register nickname... (server tab and own-nick menus) through NickServ, for servers without IRCv3 draft/account-registration. Remove the block to turn it off. email: required | optional | none (match NickServ's forceemail). confirm: then ask for the e-mailed code and send NICKSERV CONFIRM REGISTER <code> (Anope 2.1 / Warden).",
+	"register": {
+		"email": "required",
+		"confirm": true
+	},
+
+	"_branding": "All optional. network: short network name for the connect heading ('Connect to PTirc', translated). logoDark: used when the system is in dark mode. accent: Connect button, radio, Cloud theme accent. sidebarLogo: also show the logo above the radio in the sidebar (default: connect page only). url: logo link. source: AGPL source link in Help.",
 	"branding": {
 		"name": "PTirc Webchat",
+		"network": "PTirc",
 		"logo": "img/ptirc-logo.svg",
 		"logoDark": "img/ptirc-logo.svg",
 		"sidebarLogo": false,
@@ -41,11 +47,12 @@
 		"source": "https://github.com/TehPeGaSuS/ptirc-webchat"
 	},
 
-	"_avatars": "Pictures from the IRCv3 metadata key avatar (server needs a metadata module). url: avatar host users upload to (bundled: extras/avatar, see its README), turns on Settings > Profile > Avatar. jwtService: UnrealIRCd extjwt service block to ask tokens from (EXTJWT * <name>), signed with a key only the avatar host trusts; omit to use the default extjwt key (see extras/avatar/README.md). allow: URL prefixes avatars may come from (others ignored: any client can set any URL, e.g. a tracking image). irccloud: show IRCCloud users' own avatars from their uid/sid ident; ONLY if the network kills fake uid/sid idents (see doc/config-file.md). gravatar: Gravatar of an email address in the realname (viewers' browsers contact gravatar.com).",
+	"_avatars": "Pictures from the IRCv3 metadata key avatar (server needs a metadata module). url: avatar host users upload to (bundled: extras/avatar, see its README), turns on Settings > Profile > Avatar. jwtService: UnrealIRCd extjwt service block to ask tokens from (EXTJWT * <name>), signed with a key only the avatar host trusts; omit to use the default extjwt key (see extras/avatar/README.md). allow: URL prefixes avatars may come from (others ignored: any client can set any URL, e.g. a tracking image). irccloud: show IRCCloud users' own avatars from their uid/sid ident; ONLY if the network kills fake uid/sid idents (see doc/config-file.md). gravatar: Gravatar of an email address in the realname (viewers' browsers contact gravatar.com). anyHttps: accept avatars from ANY https URL (default false): every host named in one sees the IP of everyone who sees that nick, and nobody vets the pictures.",
 	"avatars": {
 		"url": "/avatar",
 		"allow": ["/a/"],
 		"jwtService": "avatar",
+		"anyHttps": false,
 		"irccloud": false,
 		"gravatar": false
 	},
